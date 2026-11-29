@@ -1,13 +1,22 @@
 /**
- * Generates PWA icons from a hand-crafted SVG (the Mimir mark) using sharp.
+ * Generates the Friday app icons from one SVG using sharp.
  *
- * Usage: node scripts/gen-icons.mjs
- * Output:
- *   public/icons/icon-192.png
- *   public/icons/icon-512.png
- *   public/icons/favicon-32.png
- *   public/icons/apple-touch-icon.png
- *   public/icons/mimir-logo.svg   (also written for in-app inline use)
+ * Usage: npm run gen-icons
+ * Output (the names index.html, manifest.webmanifest and AppMark point at):
+ *   public/icons/friday-icon-1024.png
+ *   public/icons/friday-icon-512.png
+ *   public/icons/friday-icon-192.png
+ *   public/icons/friday-icon-maskable-512.png
+ *   public/icons/friday-mark.svg          (the source, for reference)
+ *
+ * The mark is a HUD ring: a tick scale on the rim, a thick cyan arc with a
+ * short blue arc closing part of its gap, a violet inner arc and a bright
+ * core. Same cyan / blue / violet as the app (--color-cyan, --color-blue,
+ * --color-violet in src/styles/global.css).
+ *
+ * Icons are full-bleed squares with no rounded corners: iOS and Android round
+ * them themselves, and AppMark rounds with CSS. A pre-rounded PNG would show
+ * dark corners inside the platform's own mask.
  */
 
 import sharp from 'sharp'
@@ -18,89 +27,73 @@ import { fileURLToPath } from 'url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 
-// ─── Design ──────────────────────────────────────────────────────────────────
-// MIMIR — Norse god of wisdom, his head an oracle living at the bottom of a
-// well. The mark is the well in profile: a dark deep circle at the centre
-// (the well of wisdom), with a luminous horizontal line behind it (the
-// surface of the water reflecting the eye that drinks from it). Three short
-// orbital ticks around the core suggest the all-seeing, all-knowing aspect.
-//
-// Geometry (512-unit viewBox):
-//   • Background    — dark slate (#0a0a0a), 112px iOS-style rounded square
-//   • Horizon       — thin gold horizontal line crossing the canvas
-//   • Outer ring    — gold ring around the well opening
-//   • Core dot      — small filled gold dot (the eye/oracle)
-//   • Orbital ticks — three short arcs at 30°, 150°, 270° around the ring
-// ─────────────────────────────────────────────────────────────────────────────
+const BG = '#06070f'
+const CYAN = '#22d3ee'
+const BLUE = '#3b82f6'
+const VIOLET = '#a78bfa'
+const RIM = '#2f3452'
+const CORE = '#e6fbff'
 
-const GOLD = '#d4b85a'
-const GOLD_DIM = '#a08938'
-const BG = '#0a0a0a'
-
-const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- iOS-style rounded square background -->
-  <rect width="512" height="512" rx="112" fill="${BG}"/>
-
-  <!-- Horizon: surface of the well, fading at both ends -->
+/**
+ * @param scale  Size of the mark relative to the canvas. The mark is drawn in
+ *   a 220-unit box (rim radius 88). 1 fills a 512 canvas edge to edge; the
+ *   maskable icon uses a smaller value so the rim stays inside the 80 % safe
+ *   zone that Android may crop to.
+ */
+function svg(scale) {
+  const k = (512 / 220) * scale
+  const off = 256 - 110 * k
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="horizon" x1="0" x2="1" y1="0" y2="0">
-      <stop offset="0"    stop-color="${GOLD}" stop-opacity="0"/>
-      <stop offset="0.18" stop-color="${GOLD}" stop-opacity="0.55"/>
-      <stop offset="0.50" stop-color="${GOLD}" stop-opacity="0.95"/>
-      <stop offset="0.82" stop-color="${GOLD}" stop-opacity="0.55"/>
-      <stop offset="1"    stop-color="${GOLD}" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0"    stop-color="${GOLD}" stop-opacity="0.55"/>
-      <stop offset="0.6"  stop-color="${GOLD}" stop-opacity="0.10"/>
-      <stop offset="1"    stop-color="${GOLD}" stop-opacity="0"/>
+    <radialGradient id="glowC" cx="0.72" cy="0.2" r="0.75">
+      <stop offset="0" stop-color="${CYAN}" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="${CYAN}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowV" cx="0.2" cy="0.85" r="0.75">
+      <stop offset="0" stop-color="${VIOLET}" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="${VIOLET}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="${CYAN}" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="${CYAN}" stop-opacity="0"/>
     </radialGradient>
   </defs>
-
-  <!-- Soft glow behind the core for depth -->
-  <circle cx="256" cy="256" r="170" fill="url(#glow)"/>
-
-  <!-- Horizon line -->
-  <rect x="40" y="252" width="432" height="8" rx="4" fill="url(#horizon)"/>
-
-  <!-- Outer ring (the well opening) -->
-  <circle cx="256" cy="256" r="116" fill="none" stroke="${GOLD}" stroke-width="6"/>
-
-  <!-- Three orbital ticks at 30°, 150°, 270° -->
-  ${[30, 150, 270].map((deg) => {
-    const rad = (deg * Math.PI) / 180
-    const r1 = 140
-    const r2 = 156
-    const x1 = (256 + Math.cos(rad) * r1).toFixed(2)
-    const y1 = (256 + Math.sin(rad) * r1).toFixed(2)
-    const x2 = (256 + Math.cos(rad) * r2).toFixed(2)
-    const y2 = (256 + Math.sin(rad) * r2).toFixed(2)
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${GOLD_DIM}" stroke-width="5" stroke-linecap="round"/>`
-  }).join('\n  ')}
-
-  <!-- Core: the oracle eye / Odin's eye at the bottom of the well -->
-  <circle cx="256" cy="256" r="42" fill="${GOLD}"/>
-  <circle cx="256" cy="256" r="14" fill="${BG}"/>
+  <rect width="512" height="512" fill="${BG}"/>
+  <rect width="512" height="512" fill="url(#glowC)"/>
+  <rect width="512" height="512" fill="url(#glowV)"/>
+  <g transform="translate(${off} ${off}) scale(${k})">
+    <circle cx="110" cy="110" r="88" fill="none" stroke="${RIM}" stroke-width="6" stroke-dasharray="2 9.52"/>
+    <circle cx="110" cy="110" r="68" fill="none" stroke="${CYAN}" stroke-width="12" stroke-linecap="round" stroke-dasharray="285 142.3" transform="rotate(-205 110 110)"/>
+    <circle cx="110" cy="110" r="68" fill="none" stroke="${BLUE}" stroke-width="12" stroke-linecap="round" stroke-dasharray="42 385.3" transform="rotate(62 110 110)"/>
+    <circle cx="110" cy="110" r="46" fill="none" stroke="${VIOLET}" stroke-width="8" stroke-linecap="round" stroke-dasharray="118 171" transform="rotate(25 110 110)"/>
+    <circle cx="110" cy="110" r="29" fill="none" stroke="${RIM}" stroke-width="2"/>
+    <circle cx="110" cy="110" r="26" fill="url(#halo)"/>
+    <circle cx="110" cy="110" r="12" fill="${CORE}"/>
+  </g>
 </svg>`
+}
+
+// Full-bleed: the rim sits at ~72 % of the canvas, about where iOS icons keep
+// their artwork. Maskable: rim at ~58 %, inside Android's safe zone.
+const FULL = svg(0.9)
+const MASKABLE = svg(0.72)
 
 mkdirSync(join(ROOT, 'public/icons'), { recursive: true })
+writeFileSync(join(ROOT, 'public/icons/friday-mark.svg'), FULL)
 
-// Write the source SVG for in-app inline use (login screen etc.)
-writeFileSync(join(ROOT, 'public/icons/mimir-logo.svg'), SVG)
-
-const sizes = [
-  { size: 512, name: 'icon-512.png' },
-  { size: 192, name: 'icon-192.png' },
-  { size: 180, name: 'apple-touch-icon.png' },
-  { size: 32,  name: 'favicon-32.png' },
+const outputs = [
+  { src: FULL, size: 1024, name: 'friday-icon-1024.png' },
+  { src: FULL, size: 512, name: 'friday-icon-512.png' },
+  { src: FULL, size: 192, name: 'friday-icon-192.png' },
+  { src: MASKABLE, size: 512, name: 'friday-icon-maskable-512.png' },
 ]
 
-for (const { size, name } of sizes) {
+for (const { src, size, name } of outputs) {
   const outPath = join(ROOT, `public/icons/${name}`)
-  const png = await sharp(Buffer.from(SVG))
+  const png = await sharp(Buffer.from(src), { density: 300 })
     .resize(size, size)
-    .png()
+    .png({ compressionLevel: 9 })
     .toBuffer()
   writeFileSync(outPath, png)
-  console.log(`✓ ${outPath}  (${(png.length / 1024).toFixed(1)} KB)`)
+  console.log(`✓ ${name}  (${(png.length / 1024).toFixed(1)} KB)`)
 }

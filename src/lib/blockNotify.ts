@@ -68,7 +68,7 @@ export function maybeNotifyBlockEnding(status: BlockStatus, todayISO = toISO(new
     new Notification(text.title, {
       body: text.body,
       tag: 'block-ending',       // replaces yesterday's rather than stacking
-      icon: '/icons/icon-192.png',
+      icon: '/icons/friday-icon-192.png',
     })
     rememberNotifiedDay(todayISO)
     return true
