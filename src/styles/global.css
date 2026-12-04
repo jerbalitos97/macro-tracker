@@ -508,8 +508,8 @@ input[type="date"], select { color-scheme: dark; }
 /* Kuva-analyysin skanneri: valojuova pyyhkäisee kuvan yli, reunus hehkuu.
    Pelkkä transform/opacity, jotta animaatio pysyy sulavana puhelimella. */
 @keyframes scanSweep {
-  0%   { transform: translateY(-100%); }
-  100% { transform: translateY(1100%); }
+  0%   { transform: translateY(0); }
+  100% { transform: translateY(900%); }
 }
 @keyframes scanGlow {
   0%, 100% { box-shadow: 0 0 0 1px rgb(56 189 248 / 0.25), 0 0 10px rgb(56 189 248 / 0.15); }
@@ -523,7 +523,8 @@ input[type="date"], select { color-scheme: dark; }
 .scan-beam {
   position: absolute; left: 0; right: 0; top: 0; height: 10%; z-index: 1; pointer-events: none;
   background: linear-gradient(to bottom, transparent, rgb(56 189 248 / 0.55), transparent);
-  animation: scanSweep 1.8s linear infinite;
+  /* alternate: palkki kulkee ylös-alas eikä hyppää alussa takaisin ylös (palaute #14). */
+  animation: scanSweep 1.4s ease-in-out infinite alternate;
 }
 .scan-label-text { display: inline-block; animation: scanText 0.35s var(--ease-out) both; }
 @media (prefers-reduced-motion: reduce) {
