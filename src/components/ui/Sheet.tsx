@@ -45,7 +45,10 @@ export function Sheet({ open, onClose, title, children, tint }: Props) {
             className="fixed inset-0 z-[100] bg-black/50 [overscroll-behavior:contain]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            // Poistuva tausta ei saa enää ottaa napautuksia vastaan: ennen se
+            // söi koko sulkuanimaation ajan jokaisen painalluksen alla olevaan
+            // näkymään, ja nopea "sulje ja paina seuraavaa" meni hukkaan.
+            exit={{ opacity: 0, pointerEvents: 'none' }}
             transition={{ duration: 0.22 }}
             onClick={onClose}
           >
@@ -67,7 +70,13 @@ export function Sheet({ open, onClose, title, children, tint }: Props) {
             className="fixed inset-x-0 bottom-0 z-[101] mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-64px)] w-full max-w-[480px] overflow-y-auto rounded-t-sheet border-t border-cyan/25 bg-modal px-4 pt-6 pb-[max(40px,calc(env(safe-area-inset-bottom)+24px))] [-webkit-overflow-scrolling:touch] [box-shadow:0_-16px_60px_rgba(0,0,0,0.7)] [overscroll-behavior:contain]"
             initial={reduce ? { opacity: 0 } : { y: '100%' }}
             animate={reduce ? { opacity: 1 } : { y: 0 }}
-            exit={reduce ? { opacity: 0 } : { y: '100%' }}
+            exit={
+              reduce
+                ? { opacity: 0, pointerEvents: 'none', transition: { duration: 0.15 } }
+                // Poistuminen nopeampi kuin tulo (M3 emphasized accelerate) ja
+                // ilman osumia: suljettu sheet ei ole enää käyttöliittymää.
+                : { y: '100%', pointerEvents: 'none', transition: { duration: 0.25, ease: [0.3, 0, 0.8, 0.15] } }
+            }
             // M3 emphasized decelerate, no overshoot. A spring that overshoots
             // on a bottom-anchored panel lifts it off the edge for a frame and
             // reads as a bounce.
