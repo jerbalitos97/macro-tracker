@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, Ban, Check } from 'lucide-react'
+import { ChevronRight, Ban, Check } from 'lucide-react'
 import type { EnvRequirement, GateSpec, Prescription } from '../../lib/workouts'
 import { ALL_REGIONS, REGION_LABEL, GATE_LABEL } from '../../lib/gates'
 import type { BodyRegion } from '../../lib/gates'
@@ -278,7 +278,14 @@ export function GateEditor({
         onClick={() => setOpen((v) => !v)}
         className="flex min-h-11 w-full items-center gap-1.5 rounded-[12px] border border-white/[0.18] px-3 text-left"
       >
-        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        {/* Yksi chevron joka kääntyy, ei kahden ikonin vaihto: kääntyminen
+            kertoo suunnan (auki/kiinni), vaihto vain välähtää. Lopputilat
+            ovat samat kuin ennen (oikealle / alas). */}
+        <ChevronRight
+          size={13}
+          aria-hidden
+          className={`transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
+        />
         <span className="flex-1 text-[12px] text-fg-dim">
           Portti ja paikka
         </span>
