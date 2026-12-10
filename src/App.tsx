@@ -53,7 +53,7 @@ import { TestiView } from './views/TestiView'
 import { AdminView } from './views/AdminView'
 import { useTools } from './contexts/ToolsContext'
 import { isViewAllowed } from './lib/viewAccess'
-import { LazyMotion, domMax, m } from 'motion/react'
+import { LazyMotion, MotionConfig, domMax, m } from 'motion/react'
 
 // Views swap instantly — no entrance animation on the wrapper at all.
 //
@@ -478,10 +478,14 @@ export default function App() {
   if (sharedListIdFromUrl()) {
     return (
       <LazyMotion features={domMax}>
+    {/* Liikkeen vähennys: Motion ohittaa transform- ja layout-animaatiot kun
+        käyttöjärjestelmä pyytää, opacity jää. Yksi kytkin koko appiin. */}
+    <MotionConfig reducedMotion="user">
         <div className="mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip text-text pb-[calc(40px+env(safe-area-inset-bottom))]">
           <GroceryView />
         </div>
-      </LazyMotion>
+      </MotionConfig>
+    </LazyMotion>
     )
   }
 
@@ -512,6 +516,9 @@ export default function App() {
   // ── Main app ──────────────────────────────────────────────────
   return (
     <LazyMotion features={domMax}>
+    {/* Liikkeen vähennys: Motion ohittaa transform- ja layout-animaatiot kun
+        käyttöjärjestelmä pyytää, opacity jää. Yksi kytkin koko appiin. */}
+    <MotionConfig reducedMotion="user">
     <div className="mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip text-text pb-[calc(96px+env(safe-area-inset-bottom))]">
       {user && (
         <LockOfferSheet
@@ -926,6 +933,7 @@ export default function App() {
         </m.div>
       )}
     </div>
+    </MotionConfig>
     </LazyMotion>
   )
 }
