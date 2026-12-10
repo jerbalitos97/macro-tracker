@@ -14,7 +14,9 @@ import { GoalChart } from '../components/GoalChart'
 import { DeficitChart } from '../components/DeficitChart'
 import { RolloutModal } from '../components/RolloutModal'
 import { MaintenanceGuardCard } from '../components/MaintenanceGuardCard'
-import { Card, Button } from '../components/ui'
+import { Card, Button, Disclosure } from '../components/ui'
+import { m } from 'motion/react'
+import { SPRING } from '../lib/motion'
 
 // The single analysis screen. "Trendit" and "Tavoite" were two tabs asking the
 // same question with different arithmetic, and Paino carried a third slice of
@@ -301,15 +303,25 @@ export function AnalysisView({
               type="button"
               aria-pressed={lens === r.id}
               onClick={() => setLens(r.id)}
-              className={`flex min-h-16 items-center gap-3 px-4 py-2.5 text-left ${
-                lens === r.id ? 'bg-violet/[0.22] text-white' : 'bg-[var(--surface-2)] text-text'
+              className={`relative flex min-h-16 items-center gap-3 px-4 py-2.5 text-left ${
+                lens === r.id ? 'text-white' : 'bg-[var(--surface-2)] text-text'
               }`}
             >
-              <span className="flex flex-1 flex-col">
+              {/* Valinnan tausta liukuu rivistä toiseen (layoutId). Lopputila
+                  on sama kuin ennen: aktiivisella rivillä vain violetti kerros. */}
+              {lens === r.id && (
+                <m.span
+                  layoutId="analysis-lens"
+                  aria-hidden
+                  className="absolute inset-0 bg-violet/[0.22]"
+                  transition={SPRING}
+                />
+              )}
+              <span className="relative flex flex-1 flex-col">
                 <span className="text-[16px]">{r.label}</span>
                 <span className="text-[12px] text-fg-muted">{r.sub}</span>
               </span>
-              <span className="text-[18px] font-medium tabular-nums">{r.val}</span>
+              <span className="relative text-[18px] font-medium tabular-nums">{r.val}</span>
             </button>
           ))}
         </div>
@@ -405,12 +417,12 @@ function SectionTitle({ children }: { children: ReactNode }) {
 
 function Explain({ summary, children }: { summary: string; children: ReactNode }) {
   return (
-    <details className="mt-2">
-      <summary className="flex cursor-pointer select-none items-center gap-1 text-[12px] text-fg-ghost [list-style:none]">
-        ▸ {summary}
-      </summary>
+    <Disclosure className="mt-2"
+      summaryClassName="flex cursor-pointer select-none items-center gap-1 text-[12px] text-fg-ghost !min-h-0"
+      summary={`▸ ${summary}`}
+    >
       <div className="mt-2 px-0.5 text-[12px] leading-[1.7] text-fg-faint">{children}</div>
-    </details>
+    </Disclosure>
   )
 }
 

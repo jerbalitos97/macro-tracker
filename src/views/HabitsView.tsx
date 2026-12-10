@@ -253,7 +253,7 @@ export function HabitsView({
       {/* List */}
       {scheduledHabits.length > 0 && (
         <div ref={reorder.containerRef} className="list-stagger flex flex-col gap-[2px] overflow-hidden rounded-[20px]">
-          {scheduledHabits.map((habit) => {
+          {reorder.arrange(scheduledHabits).map((habit) => {
             const value = valueFor(habit, selectedDate)
             const goal = habit.goalValue
             const reached = goal > 0 && value >= goal

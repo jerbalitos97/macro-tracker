@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Check, Share2, Trash2, ShoppingBasket, Tag } from 'lucide-react'
-import { Card, Button, Sheet } from '../components/ui'
+import { AnimatePresence, m } from 'motion/react'
+import { Card, Button, Sheet, snack } from '../components/ui'
+import { SPRING, T_FAST } from '../lib/motion'
 import { celebrate } from '../lib/flash'
 import { useAuth } from '../contexts/AuthContext'
 import {
@@ -135,6 +137,26 @@ export function GroceryView() {
     if (done && list && isSharedList(list.id) && !getName()) { setNeedName(true); return }
     await setDone(it, done, myName)
     void refresh()
+  }
+
+  /** Poisto heti, Kumoa snackbarissa — sama sopimus kuin muualla
+   *  sovelluksessa (Snackbar.tsx). Rivi poistetaan näkyvistä heti, jotta se
+   *  häipyy ja muut liukuvat ylös ilman verkkoviivettä; refresh korjaa jos
+   *  poisto epäonnistui. Kumoa lisää tuotteen uudelleen olemassa olevalla
+   *  insertillä (uusi id, sama nimi, määrä ja osasto) — backend ei muutu. */
+  const removeItem = (it: GroceryItem) => {
+    setMenuItem(null)
+    setItems((prev) => prev.filter((x) => x.id !== it.id))
+    void deleteItem(it.id).then(refresh)
+    const listId = listIdRef.current
+    snack({
+      text: `Poistettu: ${it.name}`,
+      onAction: listId
+        ? () => {
+            void addItem(listId, { name: it.name, amount: it.amount, unit: it.unit, category: it.category }).then(refresh)
+          }
+        : undefined,
+    })
   }
 
   const share = async () => {
@@ -294,15 +316,36 @@ export function GroceryView() {
         </p>
       )}
 
+      {/* Järjestyksen muutos animoituu: otettu tuote häipyy (popLayout irrottaa
+          sen heti virrasta) ja muut rivit, osastot ja kori liukuvat aukon yli
+          sen sijaan että kaikki hyppäisi kerralla. layout="position" eikä koko
+          layout: vain paikka animoituu, ei kokoa, joten tekstiä ei venytetä.
+          Lista on kymmeniä rivejä, ei satoja, eikä mittausta tehdä kuin
+          muutoksessa. */}
+      <AnimatePresence initial={false} mode="popLayout">
       {sections.map(({ cat, items: secItems }) => (
-        <div key={cat} className="flex flex-col gap-2">
+        <m.div
+          key={cat}
+          layout="position"
+          transition={SPRING}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: T_FAST }}
+          className="flex flex-col gap-2"
+        >
           <div className="px-1 pt-1 text-[14px] font-medium leading-5 text-fg-muted">
             {CATEGORY_LABEL[cat]} · {secItems.length}
           </div>
-          <div className="flex flex-col gap-0.5 overflow-hidden rounded-[20px]">
+          <div className="relative flex flex-col gap-0.5 overflow-hidden rounded-[20px]">
+            <AnimatePresence initial={false} mode="popLayout">
             {secItems.map((it) => (
-              <div
+              <m.div
                 key={it.id}
+                layout="position"
+                transition={SPRING}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: T_FAST }}
                 data-flash
                 className="relative flex min-h-[60px] items-center gap-3 bg-[var(--surface-1)] py-2 pl-3 pr-1"
               >
@@ -329,14 +372,17 @@ export function GroceryView() {
                 >
                   <Tag size={20} />
                 </button>
-              </div>
+              </m.div>
             ))}
+            </AnimatePresence>
           </div>
-        </div>
+        </m.div>
       ))}
+      </AnimatePresence>
 
       {/* Done — baskets per person */}
       {done.length > 0 && (
+        <m.div layout="position" transition={SPRING}>
         <Card variant="panel" className="mt-1 flex flex-col gap-2.5">
           <div className="flex items-center">
             <span className="flex-1 text-[16px] font-medium leading-6 text-text">
@@ -356,7 +402,13 @@ export function GroceryView() {
                 <span className="min-w-0 flex-1 truncate">{who}</span>
               </div>
               {basketItems.map((it) => (
-                <div key={it.id} className="flex min-h-11 items-center gap-2">
+                <m.div
+                  key={it.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={T_FAST}
+                  className="flex min-h-11 items-center gap-2"
+                >
                   <span className="min-w-0 flex-1 truncate text-[15px] text-fg-muted line-through">
                     {it.name}{amountLabel(it) && <> · <span className="font-mono">{amountLabel(it)}</span></>}
                   </span>
@@ -367,11 +419,12 @@ export function GroceryView() {
                   >
                     Palauta
                   </button>
-                </div>
+                </m.div>
               ))}
             </div>
           ))}
         </Card>
+        </m.div>
       )}
 
       {/* Per-item options: recategorise / delete */}
@@ -398,7 +451,7 @@ export function GroceryView() {
             })}
           </div>
           <button
-            onClick={() => { void deleteItem(menuItem.id); void refresh(); setMenuItem(null) }}
+            onClick={() => removeItem(menuItem)}
             className="mt-4 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.18] bg-transparent px-4 text-[14px] font-medium text-[#FFB4AB]"
           >
             <Trash2 size={16} /> Poista tuote

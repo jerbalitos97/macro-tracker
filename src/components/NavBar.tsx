@@ -1,6 +1,8 @@
 import { LayoutGrid, CalendarDays, ListChecks, TrendingDown, BarChart2, SlidersHorizontal, Wallet, Dumbbell, ShoppingBasket, CalendarRange, CheckSquare, Sprout, ShieldCheck, FlaskConical, Sun } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { m } from 'motion/react'
+import { SPRING } from '../lib/motion'
 import { useTools } from '../contexts/ToolsContext'
 import { VIEW_TOOL } from '../lib/viewAccess'
 
@@ -110,7 +112,10 @@ export function NavBar({ view, setView, hidden }: Props) {
   if (tabs.length < 2) return null
 
   return (
-    <nav
+    // layoutRoot: kiinteä palkki mitataan omana juurenaan, jotta sivun vieritys
+    // ei näy korostuksen liukumassa.
+    <m.nav
+      layoutRoot
       role="tablist"
       aria-label={toolTitle(view)}
       className="fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-[480px] border-t border-white/[0.06] bg-[rgba(5,6,12,0.82)] pb-[env(safe-area-inset-bottom)]"
@@ -128,17 +133,28 @@ export function NavBar({ view, setView, hidden }: Props) {
             onClick={() => setView(tab.id)}
           >
             <span
-              className={`flex h-8 w-16 items-center justify-center rounded-full transition-[background-color,box-shadow] duration-200 ${
-                active ? 'bg-cyan/[0.16] text-[#cde7ec] shadow-[0_0_18px_rgba(34,211,238,0.35)]' : ''
+              className={`relative flex h-8 w-16 items-center justify-center rounded-full ${
+                active ? 'text-[#cde7ec]' : ''
               }`}
             >
-              <tab.Icon size={22} strokeWidth={active ? 2.2 : 1.8} />
+              {/* Yksi korostus jota kaikki välilehdet jakavat (layoutId), joten
+                  se liukuu vanhasta paikasta uuteen eikä hyppää. Sama väri ja
+                  hehku kuin ennen, vain nyt omana elementtinään. */}
+              {active && (
+                <m.span
+                  layoutId="nav-indicator"
+                  aria-hidden
+                  className="absolute inset-0 rounded-full bg-cyan/[0.16] shadow-[0_0_18px_rgba(34,211,238,0.35)]"
+                  transition={SPRING}
+                />
+              )}
+              <tab.Icon size={22} strokeWidth={active ? 2.2 : 1.8} className="relative" />
             </span>
             <span className="max-w-full truncate">{tab.label}</span>
           </button>
         )
       })}
-    </nav>
+    </m.nav>
   )
 }
 

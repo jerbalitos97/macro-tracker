@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, Plus, Check, GripVertical, Flame, AlertTriangle } from 'lucide-react'
 import { m } from 'motion/react'
-import { Sheet, Button, DragItem, useDragReorder, moveById, moveByDelta } from '../ui'
+import { Sheet, Button, DragItem, IconSwap, useDragReorder, moveById, moveByDelta } from '../ui'
 import type { DragReorder } from '../ui'
 import { ExerciseSetSheet } from './ExerciseSetSheet'
 import { ExerciseInfoSheet } from './ExerciseInfoSheet'
@@ -285,7 +285,9 @@ export function WorkoutLogger({ workout, template, onChange, onFinish, onExit, o
             : 'border-white/[0.08] bg-[var(--surface-1)] text-text'
         }`}
       >
-        {workout.warmupDone ? <Check size={16} /> : <Flame size={16} />}
+        <IconSwap swapKey={workout.warmupDone ? 'done' : 'todo'}>
+          {workout.warmupDone ? <Check size={16} /> : <Flame size={16} />}
+        </IconSwap>
         <span className="flex-1 text-[15px] font-semibold">
           {warmupItems.length > 0
             ? `${warmup?.name ?? 'Lämmittely'}${workout.warmupDone ? ' · tehty' : ''}`
@@ -313,7 +315,7 @@ export function WorkoutLogger({ workout, template, onChange, onFinish, onExit, o
 
       {/* Exercise blocks */}
       <div ref={reorder.containerRef} className="grid grid-cols-2 gap-2.5">
-        {workout.exercises.map((ex) => (
+        {reorder.arrange(workout.exercises).map((ex) => (
           <ExerciseTile
             key={ex.id}
             exercise={ex}

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ComputedDay } from '../types'
 import { toISO, fromISO, getWeekdayNum } from '../lib/dates'
+import { SlideSwap } from './ui/SlideSwap'
 
 interface Props {
   days: ComputedDay[]
@@ -72,6 +73,8 @@ export function CalendarGrid({ days: allDays, selectedDate, setSelectedDate }: P
           <div key={d} className="py-1 text-center text-[12px]   text-fg-ghost">{d}</div>
         ))}
       </div>
+      {/* Kuukauden vaihto liukuu nuolen suuntaan. */}
+      <SlideSwap swapKey={shown}>
       {weeks.map((week, wi) => (
         <div key={wi} className="mb-0.5 grid grid-cols-7 gap-0.5">
           {week.map((day, di) => {
@@ -109,6 +112,7 @@ export function CalendarGrid({ days: allDays, selectedDate, setSelectedDate }: P
           })}
         </div>
       ))}
+      </SlideSwap>
     </div>
   )
 }

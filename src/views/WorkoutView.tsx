@@ -79,7 +79,7 @@ function TemplateGroup({ group, onOpen, onDelete, onReorder }: GroupProps) {
 
   return (
     <div ref={reorder.containerRef} className="grid grid-cols-2 gap-3">
-      {group.map((t) => {
+      {reorder.arrange(group).map((t) => {
         const c = templateColor(t)
         return (
           <DragItem
