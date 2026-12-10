@@ -12,6 +12,7 @@ import {
   currentPortfolioValue,
 } from '../lib/wealth/projection'
 import { formatMoney, formatPercent } from '../lib/wealth/format'
+import { useCountUp } from '../lib/useCountUp'
 import type { Asset, AssetValue, Settings } from '../lib/wealth/types'
 import { Button, Card, Chip, DragItem, useDragReorder, moveById, moveByDelta, snack } from '../components/ui'
 
@@ -147,6 +148,10 @@ export function WealthView({ onOpenSettings }: Props) {
     () => currentPortfolioValue(includedAssets, values),
     [includedAssets, values],
   )
+  // Arvon lisäys tai skenaarion vaihto juoksee uuteen summaan. Euroissa
+  // muutokset ovat isoja, joten hyppyrajaa ei ole; ensilataus nollasta näkyy
+  // heti.
+  const shownPortfolio = useCountUp(portfolioValue, { maxJump: Infinity, instantFromZero: true })
 
   const initialPortfolioValue = useMemo(() => {
     const byAsset = new Map<string, AssetValue[]>()
@@ -224,7 +229,7 @@ export function WealthView({ onOpenSettings }: Props) {
           Portfolio total{excludedIds.size > 0 ? ' · scenario' : ''}
         </span>
         <span className="num-display text-[52px] leading-[56px]">
-          {formatMoney(portfolioValue, settings.currency)}
+          {formatMoney(shownPortfolio, settings.currency)}
         </span>
         {shownAssets.length > 0 && (
           <span className={`text-[15px] ${overallChange >= 0 ? 'text-[#bbf7d0]' : 'text-danger'}`}>

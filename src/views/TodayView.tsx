@@ -85,6 +85,7 @@ export function TodayView({
   const effectiveBudget = day.budget + totalBurnKcal
   const remaining = effectiveBudget - day.consumed
   const shownRemaining = useCountUp(remaining)
+  const shownProtein = useCountUp(day.protein)
   const proteinRemaining = Math.max(0, proteinTarget - day.protein)
   const pctConsumed = effectiveBudget > 0 ? day.consumed / effectiveBudget : 0
 
@@ -192,7 +193,7 @@ export function TodayView({
           <div className="flex justify-between text-[14px] leading-5 text-[#CDE7EC]">
             <span>Proteiini</span>
             <span className="tabular-nums">
-              {Math.round(day.protein)} / {proteinTarget} g
+              {Math.round(shownProtein)} / {proteinTarget} g
               {proteinRemaining <= 0 && ' · täynnä'}
             </span>
           </div>
@@ -471,6 +472,8 @@ function LogOnlyToday({
   const [mealOpen, setMealOpen] = useState(false)
   const kcal = meals.reduce((s, m) => s + Number(m.kcal), 0)
   const protein = meals.reduce((s, m) => s + Number(m.protein), 0)
+  const shownKcal = useCountUp(kcal)
+  const shownProtein = useCountUp(protein)
   const dayName = formatDayOfWeek(toISO(new Date()))
 
   const add: Props['onAddMeal'] = (m) => {
@@ -493,11 +496,11 @@ function LogOnlyToday({
         <div className={cardLabel}>Syöty tänään</div>
         <div className="flex items-baseline gap-4">
           <div className="font-display text-[34px] font-semibold tabular-nums tracking-[-0.025em] text-text">
-            {Math.round(kcal).toLocaleString('fi-FI')}
+            {Math.round(shownKcal).toLocaleString('fi-FI')}
             <span className="ml-1 text-[14px] font-normal text-muted">kcal</span>
           </div>
           <div className="text-[14px] tabular-nums text-muted">
-            {Math.round(protein)} g proteiinia
+            {Math.round(shownProtein)} g proteiinia
           </div>
         </div>
       </Card>
