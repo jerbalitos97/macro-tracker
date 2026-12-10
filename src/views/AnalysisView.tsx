@@ -14,7 +14,7 @@ import { GoalChart } from '../components/GoalChart'
 import { DeficitChart } from '../components/DeficitChart'
 import { RolloutModal } from '../components/RolloutModal'
 import { MaintenanceGuardCard } from '../components/MaintenanceGuardCard'
-import { Card, Button } from '../components/ui'
+import { Card, Button, Disclosure } from '../components/ui'
 import { m } from 'motion/react'
 import { SPRING } from '../lib/motion'
 
@@ -417,12 +417,12 @@ function SectionTitle({ children }: { children: ReactNode }) {
 
 function Explain({ summary, children }: { summary: string; children: ReactNode }) {
   return (
-    <details className="mt-2">
-      <summary className="flex cursor-pointer select-none items-center gap-1 text-[12px] text-fg-ghost [list-style:none]">
-        ▸ {summary}
-      </summary>
+    <Disclosure className="mt-2"
+      summaryClassName="flex cursor-pointer select-none items-center gap-1 text-[12px] text-fg-ghost !min-h-0"
+      summary={`▸ ${summary}`}
+    >
       <div className="mt-2 px-0.5 text-[12px] leading-[1.7] text-fg-faint">{children}</div>
-    </details>
+    </Disclosure>
   )
 }
 

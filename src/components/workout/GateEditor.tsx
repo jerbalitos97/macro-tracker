@@ -5,6 +5,7 @@ import { ALL_REGIONS, REGION_LABEL, GATE_LABEL } from '../../lib/gates'
 import type { BodyRegion } from '../../lib/gates'
 import { CAPABILITIES, CAPABILITY_LABEL } from '../../lib/locations'
 import type { Capability } from '../../lib/locations'
+import { Expand } from '../ui/Expand'
 
 // Editing the two rules that make a slot adaptive: what the room must provide,
 // and which body region sets the intensity.
@@ -290,7 +291,7 @@ export function GateEditor({
         )}
       </button>
 
-      {open && (
+      <Expand open={open}>
         <div className="mt-1.5 flex flex-col gap-2">
           <EnvFields
             value={env}
@@ -398,7 +399,7 @@ export function GateEditor({
             )}
           </div>
         </div>
-      )}
+      </Expand>
     </div>
   )
 }
