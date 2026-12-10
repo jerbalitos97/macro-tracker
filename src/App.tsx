@@ -484,6 +484,8 @@ export default function App() {
         <div className="mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip text-text pb-[calc(40px+env(safe-area-inset-bottom))]">
           <GroceryView />
         </div>
+        {/* Ostoslistan poiston Kumoa tarvitsee isännän myös jaetussa tilassa. */}
+        <SnackbarHost aboveNav={false} />
       </MotionConfig>
     </LazyMotion>
     )

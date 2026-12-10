@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Check, Share2, Trash2, ShoppingBasket, Tag } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
-import { Card, Button, Sheet } from '../components/ui'
+import { Card, Button, Sheet, snack } from '../components/ui'
 import { SPRING, T_FAST } from '../lib/motion'
 import { celebrate } from '../lib/flash'
 import { useAuth } from '../contexts/AuthContext'
@@ -137,6 +137,26 @@ export function GroceryView() {
     if (done && list && isSharedList(list.id) && !getName()) { setNeedName(true); return }
     await setDone(it, done, myName)
     void refresh()
+  }
+
+  /** Poisto heti, Kumoa snackbarissa — sama sopimus kuin muualla
+   *  sovelluksessa (Snackbar.tsx). Rivi poistetaan näkyvistä heti, jotta se
+   *  häipyy ja muut liukuvat ylös ilman verkkoviivettä; refresh korjaa jos
+   *  poisto epäonnistui. Kumoa lisää tuotteen uudelleen olemassa olevalla
+   *  insertillä (uusi id, sama nimi, määrä ja osasto) — backend ei muutu. */
+  const removeItem = (it: GroceryItem) => {
+    setMenuItem(null)
+    setItems((prev) => prev.filter((x) => x.id !== it.id))
+    void deleteItem(it.id).then(refresh)
+    const listId = listIdRef.current
+    snack({
+      text: `Poistettu: ${it.name}`,
+      onAction: listId
+        ? () => {
+            void addItem(listId, { name: it.name, amount: it.amount, unit: it.unit, category: it.category }).then(refresh)
+          }
+        : undefined,
+    })
   }
 
   const share = async () => {
@@ -431,7 +451,7 @@ export function GroceryView() {
             })}
           </div>
           <button
-            onClick={() => { void deleteItem(menuItem.id); void refresh(); setMenuItem(null) }}
+            onClick={() => removeItem(menuItem)}
             className="mt-4 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.18] bg-transparent px-4 text-[14px] font-medium text-[#FFB4AB]"
           >
             <Trash2 size={16} /> Poista tuote

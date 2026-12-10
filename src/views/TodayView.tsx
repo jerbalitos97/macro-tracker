@@ -10,6 +10,8 @@ import { ProgressBar } from '../components/ProgressBar'
 import { Card, Button, Field, RingGauge, snack } from '../components/ui'
 import { useCountUp } from '../lib/useCountUp'
 import { haptic } from '../lib/haptics'
+import { AnimatePresence, m as M } from 'motion/react'
+import { SPRING, T_FAST } from '../lib/motion'
 
 const DAY_TYPE_LABEL: Record<string, string> = {
   rest:       'Lepopäivä',
@@ -52,6 +54,29 @@ function deleteWithUndo(
       onAction: () => onAddMeal({ kcal: m.kcal, protein: m.protein, description: m.description, items: m.items }),
     })
   }
+}
+
+/** Aterialista jossa poisto ja Kumoa näkyvät liikkeenä: poistettu rivi
+ *  häipyy ja alla olevat liukuvat ylös (popLayout + layout="position"),
+ *  palautettu rivi häivytetään takaisin ja muut väistävät. Ilman tätä
+ *  Kumoa-napin jälkeen rivi vain ilmestyi, eikä ollut selvää mikä palasi. */
+function MealRows({ meals, onDelete }: { meals: Meal[]; onDelete: (id: number) => void }) {
+  return (
+    <AnimatePresence initial={false} mode="popLayout">
+      {meals.map((meal) => (
+        <M.div
+          key={meal.id}
+          layout="position"
+          transition={SPRING}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: T_FAST }}
+        >
+          <MealRow meal={meal} onDelete={onDelete} />
+        </M.div>
+      ))}
+    </AnimatePresence>
+  )
 }
 
 export function TodayView({
@@ -317,10 +342,8 @@ export function TodayView({
             Ei vielä aterioita.
           </div>
         ) : (
-          <div className="list-stagger flex flex-col gap-0.5 overflow-hidden rounded-[20px]">
-            {meals.map((m) => (
-              <MealRow key={m.id} meal={m} onDelete={deleteMeal} />
-            ))}
+          <div className="list-stagger relative flex flex-col gap-0.5 overflow-hidden rounded-[20px]">
+            <MealRows meals={meals} onDelete={deleteMeal} />
           </div>
         )}
       </div>
@@ -510,8 +533,8 @@ function LogOnlyToday({
         {meals.length === 0 ? (
           <div className="py-2.5 text-[14px] text-fg-muted">Ei vielä aterioita.</div>
         ) : (
-          <div className="list-stagger flex flex-col gap-0.5 overflow-hidden rounded-[20px]">
-            {meals.map((m) => <MealRow key={m.id} meal={m} onDelete={deleteMeal} />)}
+          <div className="list-stagger relative flex flex-col gap-0.5 overflow-hidden rounded-[20px]">
+            <MealRows meals={meals} onDelete={deleteMeal} />
           </div>
         )}
       </div>
