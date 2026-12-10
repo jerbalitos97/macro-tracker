@@ -371,7 +371,10 @@ export function WealthView({ onOpenSettings }: Props) {
       </div>
       <AddAssetForm open={adding} onClose={() => setAdding(false)} onAdded={refresh} />
       <div ref={assetDrag.containerRef} className="flex flex-col gap-3">
-        {shownAssets.map((a, i) => {
+        {assetDrag.arrange(shownAssets).map((a) => {
+          // Väri sidotaan paikkaan oikeassa järjestyksessä, ei vedon
+          // esikatselussa, ettei raahattava kortti vaihda väriä kesken vedon.
+          const i = shownAssets.findIndex((x) => x.id === a.id)
           const sortedOwn = values
             .filter((v) => v.assetId === a.id)
             .sort((x, y) => x.recordedAt.localeCompare(y.recordedAt))

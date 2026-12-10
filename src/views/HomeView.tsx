@@ -142,7 +142,7 @@ export function HomeView({ setView, lastView, fitnessRemaining }: Props) {
         </p>
       )}
       <div ref={reorder.containerRef} role="region" aria-label="Työkalut" className={`${stagger ? 'list-stagger ' : ''}grid grid-flow-row-dense grid-cols-2 gap-3`}>
-        {tools.map((tool) => (
+        {reorder.arrange(tools).map((tool) => (
           <ToolTile
             key={tool.id}
             tool={tool}

@@ -315,7 +315,7 @@ export function WorkoutLogger({ workout, template, onChange, onFinish, onExit, o
 
       {/* Exercise blocks */}
       <div ref={reorder.containerRef} className="grid grid-cols-2 gap-2.5">
-        {workout.exercises.map((ex) => (
+        {reorder.arrange(workout.exercises).map((ex) => (
           <ExerciseTile
             key={ex.id}
             exercise={ex}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { m, useDragControls } from 'motion/react'
 import { haptic } from '../../lib/haptics'
+import { SPRING } from '../../lib/motion'
 
 // Shared long-press-to-drag reordering, extracted from the workout logger so
 // the template grid, the warm-up editor and the template editor all behave the
@@ -27,38 +28,113 @@ export interface DragReorder {
   /** Put this on the element wrapping the draggable items. */
   containerRef: React.RefObject<HTMLDivElement>
   measure: () => void
+  /** Called on every drag move: updates the live preview order. */
+  hover: (fromId: string, point: { x: number; y: number }) => void
   drop: (fromId: string, point: { x: number; y: number }) => void
+  /** Render the list through this. While a drag is in progress it returns the
+   *  order the list *would* have if dropped now, so the other items make way
+   *  (they are `layout` elements and slide to their new slots); otherwise it
+   *  returns `items` untouched. */
+  arrange: <T extends { id: Id }>(items: T[]) => T[]
 }
 
+interface Preview {
+  from: string
+  to: string
+  /** Ids in DOM order when the drag began. The preview only applies while the
+   *  list still has this order — once the parent commits the move (or the list
+   *  changes for any other reason) its own order wins. */
+  base: string
+}
+
+/** How long a dropped preview may stand in for a parent that has not yet
+ *  committed the move (async persist). After this the real order shows. */
+const PREVIEW_GRACE_MS = 800
+
 /** Wires up hit-testing for a list or grid. `onReorder` receives the dragged
- *  item's id and the id of whichever item it was dropped on top of. */
+ *  item's id and the id of whichever item it was dropped on top of.
+ *
+ *  Muut itemit väistävät jo vedon aikana: `hover` laskee mihin kohtaan
+ *  sormi osuu ja `arrange` piirtää listan siinä järjestyksessä. Osumat
+ *  lasketaan vedon alussa mitatuista paikoista (slotit), ei elävistä: muuten
+ *  väistävä itemi siirtyisi sormen alta ja järjestys alkaisi heilua. Motion
+ *  pitää raahattavan sormen alla vaikka sen paikka listassa vaihtuu (drag +
+ *  layout kompensoi), ja pudotuksessa se liukuu uuteen slottiinsa. Tila
+ *  päivittyy vain kun kohde vaihtuu, ei joka liikkeellä. */
 export function useDragReorder(onReorder: (fromId: string, toId: string) => void): DragReorder {
   const containerRef = useRef<HTMLDivElement>(null)
   const rects = useRef<Array<{ id: string; rect: DOMRect }>>([])
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const previewRef = useRef<Preview | null>(null)
+  const graceTimer = useRef<number | null>(null)
+
+  const setP = useCallback((p: Preview | null) => {
+    previewRef.current = p
+    setPreview(p)
+  }, [])
+
+  useEffect(() => () => { if (graceTimer.current !== null) window.clearTimeout(graceTimer.current) }, [])
 
   const measure = useCallback(() => {
     const root = containerRef.current
     if (!root) return
+    if (graceTimer.current !== null) { window.clearTimeout(graceTimer.current); graceTimer.current = null }
     rects.current = Array.from(root.querySelectorAll<HTMLElement>('[data-dragid]')).map((el) => ({
       id: el.dataset.dragid as string,
       rect: el.getBoundingClientRect(),
     }))
+    setP(null)
+  }, [setP])
+
+  const hitAt = useCallback((fromId: string, point: { x: number; y: number }) => {
+    // info.point is page-space; the rects were captured in viewport-space.
+    const x = point.x - window.scrollX
+    const y = point.y - window.scrollY
+    return rects.current.find(
+      ({ rect }) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom,
+    )?.id ?? (rects.current.length ? undefined : fromId)
   }, [])
+
+  const hover = useCallback(
+    (fromId: string, point: { x: number; y: number }) => {
+      const to = hitAt(fromId, point)
+      // Rakoon osuva sormi pitää edellisen kohteen — muuten järjestys
+      // välkkyisi joka kerta kun sormi ylittää välin.
+      if (to === undefined) return
+      const cur = previewRef.current
+      if (cur && cur.from === fromId && cur.to === to) return
+      setP({ from: fromId, to, base: rects.current.map((r) => r.id).join('\u0000') })
+    },
+    [hitAt, setP],
+  )
 
   const drop = useCallback(
     (fromId: string, point: { x: number; y: number }) => {
-      // info.point is page-space; the rects were captured in viewport-space.
-      const x = point.x - window.scrollX
-      const y = point.y - window.scrollY
-      const hit = rects.current.find(
-        ({ id, rect }) => id !== fromId && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom,
-      )
-      if (hit) onReorder(fromId, hit.id)
+      // Pudotetaan sinne minne esikatselu näyttää, myös jos sormi on raossa.
+      const to = hitAt(fromId, point) ?? previewRef.current?.to
+      if (to && to !== fromId) {
+        onReorder(fromId, to)
+        // Esikatselu jää voimaan kunnes vanhempi on vienyt muutoksen omaan
+        // tilaansa (arrange huomaa sen järjestyksestä). Jos se ei koskaan tule,
+        // oikea järjestys palaa hetken päästä.
+        graceTimer.current = window.setTimeout(() => { graceTimer.current = null; setP(null) }, PREVIEW_GRACE_MS)
+      } else {
+        setP(null)
+      }
     },
-    [onReorder],
+    [hitAt, onReorder, setP],
   )
 
-  return { containerRef, measure, drop }
+  const arrange = useCallback(
+    <T extends { id: Id }>(items: T[]): T[] => {
+      if (!preview || preview.from === preview.to) return items
+      if (items.map((x) => String(x.id)).join('\u0000') !== preview.base) return items
+      return moveById(items, preview.from, preview.to)
+    },
+    [preview],
+  )
+
+  return { containerRef, measure, hover, drop, arrange }
 }
 
 /** Props to spread onto a grip element so pressing it starts a drag at once. */
@@ -188,12 +264,19 @@ export function DragItem({
       dragControls={controls}
       dragSnapToOrigin
       dragMomentum={false}
+      // Pudotetun paluu slottiinsa: oletusjousi asettui ~700 ms:ssa, tämä
+      // ~300 ms:ssa ilman ylilyöntiä.
+      dragTransition={{ bounceStiffness: 700, bounceDamping: 50 }}
       whileDrag={{ scale: 1.06, zIndex: 40, boxShadow: '0 14px 36px rgba(0,0,0,0.55)' }}
+      // Väistävien itemien liuku (layout) ja pudotetun asettuminen. Jousi
+      // ilman ylilyöntiä, ~250 ms.
+      transition={{ layout: SPRING }}
       whileTap={lifted || !onActivate ? undefined : { scale: 0.97 }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={cancelPress}
       onPointerCancel={() => { cancelPress(); setLifted(false) }}
+      onDrag={(_, info) => reorder.hover(id, info.point)}
       onDragEnd={(_, info) => {
         dragEndedAt.current = Date.now()
         setLifted(false)
