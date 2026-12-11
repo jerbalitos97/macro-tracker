@@ -63,13 +63,14 @@
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Type: Roboto Flex everywhere (Material 3). `font-mono` keeps its name so
+  /* Type: the iOS system face (SF Pro) everywhere — Jere's choice over Roboto
+     Flex: native look, no web-font download. `font-mono` keeps its name so
      the ~190 call sites need no churn, but it now means "the same face with
      tabular figures" (see the .font-mono rule). Monospace labels in caps read
      as decoration and slow scanning; tabular figures were what data needed. */
-  --font-sans:    'Roboto Flex', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Roboto Flex', ui-sans-serif, system-ui, sans-serif;
-  --font-mono:    'Roboto Flex', ui-sans-serif, system-ui, sans-serif;
+  --font-sans:    -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono:    -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
 }
 
 /* ─── CSS Custom Properties ──────────────────────────────────────────────────── */
@@ -224,7 +225,6 @@ html.scroll-locked, body.scroll-locked {
 .num-display {
   font-family: var(--font-display);
   font-weight: 250;
-  font-variation-settings: 'opsz' 144, 'wdth' 110;
   letter-spacing: -0.035em;
   font-variant-numeric: lining-nums proportional-nums;
   background-image: linear-gradient(120deg, #ffffff 30%, #a5f3fc 60%, #c4b5fd 100%);

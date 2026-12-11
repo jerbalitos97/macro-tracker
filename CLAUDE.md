@@ -71,6 +71,9 @@ them is the rule:
 - **What is intended is writable**: templates, warm-ups, blocks, training
   locations and goal periods. They are a plan, and a plan is the thing worth
   shaping in conversation.
+- **The shopping list is add-only** (`add_grocery_items`). Items are intent,
+  not record, but ticking or deleting stays in the app: the tool only inserts
+  names not already open on the owner's list, and undo removes exactly those rows.
 
 Goal periods are the one plan that lives inside a row the phone also writes
 whole (`settings.data.goalPeriods`). So `put_goal_period` touches only that

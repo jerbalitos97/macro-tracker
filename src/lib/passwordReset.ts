@@ -1,5 +1,4 @@
 import { supabase } from './supabase'
-import { markLockOffer } from './appLock'
 
 // Salasanan palautus linkillä, jonka admin luo ja lähettää itse.
 // Palvelinpuoli ja perustelut: api/salasana.ts.
@@ -51,10 +50,7 @@ export async function redeemRecovery(tokenHash: string): Promise<string | null> 
 export async function setNewPassword(password: string): Promise<string | null> {
   if (!supabase) return 'Palautus vaatii pilviyhteyden'
   const { error } = await supabase.auth.updateUser({ password })
-  if (!error) {
-    markLockOffer()
-    return null
-  }
+  if (!error) return null
   return /different|same/i.test(error.message)
     ? 'Valitse eri salasana kuin aiemmin'
     : 'Salasanan vaihto ei onnistunut'
