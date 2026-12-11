@@ -577,7 +577,6 @@ export function WorkoutView({ settings, burns, bodyWeightKg, onAddBurn }: Props)
               </span>
               <span
                 className="break-words text-[40px] font-[250] leading-[44px] tracking-[-0.03em] text-text"
-               
               >
                 {nextTemplate.name}
               </span>
