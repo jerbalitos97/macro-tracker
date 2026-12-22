@@ -20,7 +20,7 @@
 //     a named section below lands in `raw.unmapped` verbatim. A store added
 //     later and never registered here still ships — worse-labelled than it
 //     could be, but present.
-//   · Cloud-only collections (habits, wealth, tasks, mobility logs, grocery, feedback) cannot be
+//   · Cloud-only collections (habits, wealth, finance, tasks, mobility logs, grocery, feedback) cannot be
 //     swept that way, so they are fetched explicitly. When a new cloud table
 //     appears, add it to `fetchCloud` — and note that the sweep will not cover
 //     it for you.
@@ -56,10 +56,12 @@ import { listMobilityLogs } from './mobility'
 import { listMyFeedback } from './feedback'
 import { listAssets, listAllValues } from './wealth/assets'
 import { getSettings as getWealthSettings } from './wealth/settings'
+import { getFinance, syncFinance } from './finance/store'
+import { fundBalance } from './finance/model'
 import { toISO, fromISO, addDays } from './dates'
 import { supabase } from './supabase'
 
-const SCHEMA_VERSION = 10
+const SCHEMA_VERSION = 11
 
 /** Never exported. The auth session carries a bearer token. */
 const SENSITIVE_KEYS = [
@@ -85,6 +87,7 @@ const MAPPED_KEYS = [
   'mimir.workouts.locations:v1',       // trainingLocations
   'mimir.workouts.lastLocation:v1',    // (transient: which chip is preselected)
   'mimir.workouts.locationsSeen:v1',   // (bookkeeping: which location ids came from the cloud)
+  'friday.finance:v1',                 // finance (cache + unsent queue; fin_plans/fin_ledgers in cloud are authoritative)
   'friday.tools:v1',                   // (cache: tool grants for instant startup; user_tools/app_users in cloud are authoritative)
 ]
 
@@ -240,6 +243,19 @@ const README: Record<string, string> = {
     'is absent from `workouts` and from every day row. Do not add these to ' +
     'training load. null means the fetch failed, not "none".',
   wealth: 'Assets, their valuations over time, and the wealth goal (cloud-stored).',
+  finance:
+    'Household money in EUR (cloud-stored). plan is the intent: net income, how it ' +
+    'is split into lines, fixed bills, funds (envelopes) with their dated events, ' +
+    'rules and free-text notes. ledger is what happened: months run payday to ' +
+    'payday and are snapshots of the plan taken when opened, so later plan edits do ' +
+    'not rewrite them. charges are card purchases; covers say which source pays each ' +
+    'one, and an uncovered remainder means the payer is undecided. A charge covered ' +
+    'by the weekly allowance carries weekId. moves are fund movements: kind "set" is ' +
+    'a verified balance that supersedes every earlier move, void entries were undone ' +
+    'and must not be counted. fundBalances is derived from them; null means no ' +
+    'balance was ever given, not zero. Weekly spending is only partly itemised — ' +
+    'week.closed.left is the figure the user confirmed. pendingSync counts entries ' +
+    'not yet in the cloud. null means nothing is stored.',
   uiPrefs:
     'Saved UI arrangement: the order of tools on the launcher, `haptics` ' +
     '(false = press vibration off), and the workout cue switches ' +
@@ -282,6 +298,7 @@ export interface ExportBundle {
   restLog: unknown[]
   habits: { definitions: unknown[]; entries: unknown[] } | null
   wealth: { assets: unknown[]; values: unknown[]; settings: unknown } | null
+  finance: { plan: unknown; ledger: unknown; fundBalances: Record<string, number | null>; pendingSync: number } | null
   tasks: unknown[] | null
   mobilityLogs: unknown[] | null
   planChanges: unknown[] | null
@@ -594,6 +611,18 @@ async function fetchCloud(userId: string | undefined): Promise<{
   return { habits, wealth, tasks, mobilityLogs, planChanges, grocery, feedback }
 }
 
+/** Varasto on jo base + jono, joten myös lähettämättömät kirjaukset ovat
+ *  mukana. Synkka ensin, jotta toisen laitteen kirjaukset ehtivät tiedostoon. */
+async function financeSection(): Promise<ExportBundle['finance']> {
+  await syncFinance()
+  const { plan, ledger, pending } = getFinance()
+  if (!plan && !ledger.months.length && !ledger.moves.length) return null
+  return {
+    plan, ledger, pendingSync: pending,
+    fundBalances: Object.fromEntries((plan?.funds ?? []).map((f) => [f.name, fundBalance(ledger, f.id)])),
+  }
+}
+
 export async function buildExport(userId?: string): Promise<ExportBundle | null> {
   const data: AppData | null = loadData()
   if (!data) return null
@@ -608,6 +637,7 @@ export async function buildExport(userId?: string): Promise<ExportBundle | null>
   )
   const trend = computeWeightTrend(data.weights ?? [])
   const { habits, wealth, tasks, mobilityLogs, planChanges, grocery, feedback } = await fetchCloud(userId)
+  const finance = await financeSection()
   const today = toISO(new Date())
   const workouts = getWorkouts()
 
@@ -634,6 +664,7 @@ export async function buildExport(userId?: string): Promise<ExportBundle | null>
     restLog: getRestLog(),
     habits,
     wealth,
+    finance,
     tasks,
     mobilityLogs,
     planChanges,

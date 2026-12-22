@@ -9,7 +9,7 @@ import { test, expect, type Page } from '@playwright/test'
 const TOOLS: { card: string; tabs: string[] }[] = [
   { card: 'Fitness',          tabs: ['Tänään', 'Kalenteri', 'Paino', 'Analyysi'] },
   { card: 'Tavat',            tabs: ['Tavat'] },
-  { card: 'Talous',           tabs: ['Wealth', 'Asetukset'] },
+  { card: 'Talous',           tabs: ['Kuukausi', 'Kassat', 'Suunnitelma', 'Varallisuus'] },
   { card: 'Treeni',           tabs: ['Workout'] },
   { card: 'Ostokset',         tabs: ['Ostoslista'] },
   { card: 'Suunnittelu ja asetukset', tabs: ['Suunnittelu', 'Asetukset'] },
@@ -168,4 +168,57 @@ test('kirjaustila ilman tavoitejaksoa: ateria kirjautuu ja näkyy kalenterissa',
   await page.getByRole('tab', { name: 'Kalenteri', exact: true }).click()
   await expect(page.getByText('640 kcal')).toBeVisible()
   await expectAlive(page, 'kirjaustila', errors)
+})
+
+test('talous: suunnitelma, kuukausi, ostos ja viikon sulkeminen säilyvät', async ({ page }) => {
+  // Koko ketju tyhjästä: jos jokin lenkki katkeaa, rahakirjaus katoaa hiljaa.
+  const errors = watchCrashes(page)
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true }).click()
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Talous', exact: true }).click()
+  await page.getByLabel('Nettopalkka kuukaudessa, €').fill('1000')
+  await page.getByRole('button', { name: 'Aloita' }).click()
+
+  await tab('Suunnitelma')
+  await page.getByRole('button', { name: /Arki, viikkorahat/ }).click()
+  await page.getByLabel('€ kuukaudessa').fill('450')
+  await page.getByRole('button', { name: 'Tallenna', exact: true }).click()
+  await expect(page.getByText('550 € jakamatta')).toBeVisible()
+
+  await tab('Kassat')
+  await page.getByRole('button', { name: 'Lisää kassa' }).click()
+  await page.getByLabel('Nimi').fill('Matka')
+  await page.getByLabel('Kuukaudessa, €').fill('100')
+  await page.getByRole('button', { name: 'Tallenna', exact: true }).click()
+  await page.getByRole('button', { name: /Matka/ }).click()
+  await page.getByLabel('Saldo tilillä nyt, €').fill('300')
+  await page.getByRole('button', { name: 'Tallenna saldo' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await tab('Kuukausi')
+  await page.getByRole('button', { name: 'Avaa kuukausi' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Avaa kuukausi' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Kirjaa', exact: true }).click()
+  await page.getByLabel('Summa, €').fill('12,50')
+  await page.getByLabel('Mitä').fill('Lounas')
+  await page.getByRole('button', { name: 'Tallenna', exact: true }).click()
+  await expect(page.getByText('12,50 € ilman maksajaa')).toBeVisible()
+  await page.getByRole('button', { name: /Lounas/ }).click()
+  await page.getByRole('button', { name: 'Matka', exact: true }).click()
+  await page.getByRole('button', { name: 'Maksettu kortille' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Sulje viikko 1' }).click()
+  await page.getByLabel('Paljonko jäi, €').fill('20')
+  await page.getByRole('dialog').getByRole('button', { name: 'Sulje viikko' }).click()
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Talous', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Sulje viikko 2' })).toBeVisible()
+  await tab('Kassat')
+  await expect(page.getByRole('button', { name: /Matka/ })).toContainText('307,50')
+  await expectAlive(page, 'talous', errors)
 })

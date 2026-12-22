@@ -24,6 +24,9 @@ export const VIEW_TOOL: Record<View, Tool | null> = {
   weight:           'fitness:weight',
 
   habits:           'habits',
+  finance:          'wealth',
+  'finance-funds':  'wealth',
+  'finance-plan':   'wealth',
   wealth:           'wealth',
   'wealth-settings': 'wealth',
   workout:          'workout',

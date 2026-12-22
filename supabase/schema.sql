@@ -443,3 +443,33 @@ create policy "invites: admin only"
   with check (is_app_admin());
 
 create index if not exists invites_open on invites (expires_at) where used_at is null;
+
+-- ── Talouden kuukausikirjaus (ks. migrations/20261222_finance.sql) ──
+create table if not exists fin_plans (
+  user_id    uuid primary key default auth.uid() references auth.users on delete cascade,
+  data       jsonb not null check (jsonb_typeof(data) = 'object'),
+  rev        integer not null default 1,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists fin_ledgers (
+  user_id    uuid primary key default auth.uid() references auth.users on delete cascade,
+  data       jsonb not null check (jsonb_typeof(data) = 'object'),
+  rev        integer not null default 1,
+  updated_at timestamptz not null default now()
+);
+
+alter table fin_plans enable row level security;
+alter table fin_ledgers enable row level security;
+
+drop policy if exists "fin_plans: own row only" on fin_plans;
+create policy "fin_plans: own row only"
+  on fin_plans for all
+  using  (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "fin_ledgers: own row only" on fin_ledgers;
+create policy "fin_ledgers: own row only"
+  on fin_ledgers for all
+  using  (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

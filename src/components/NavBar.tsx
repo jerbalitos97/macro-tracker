@@ -1,4 +1,4 @@
-import { LayoutGrid, CalendarDays, ListChecks, TrendingDown, BarChart2, SlidersHorizontal, Wallet, Dumbbell, ShoppingBasket, CalendarRange, CheckSquare, Sprout, ShieldCheck, FlaskConical, Sun } from 'lucide-react'
+import { LayoutGrid, CalendarDays, ListChecks, TrendingDown, BarChart2, SlidersHorizontal, Wallet, Dumbbell, ShoppingBasket, CalendarRange, CheckSquare, Sprout, PiggyBank, TrendingUp, ShieldCheck, FlaskConical, Sun } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTools } from '../contexts/ToolsContext'
@@ -12,6 +12,9 @@ type View =
   | 'weight'
   | 'analysis'
   | 'settings'
+  | 'finance'
+  | 'finance-funds'
+  | 'finance-plan'
   | 'wealth'
   | 'wealth-settings'
   | 'workout'
@@ -41,10 +44,15 @@ const FITNESS_TABS: Tab[] = [
   { id: 'analysis', label: 'Analyysi',  Icon: BarChart2 },
 ]
 
-const WEALTH_TABS: Tab[] = [
-  { id: 'wealth',          label: 'Wealth',    Icon: Wallet },
-  { id: 'wealth-settings', label: 'Asetukset', Icon: SlidersHorizontal },
+// Talous: kuukausi kirjataan, kassat ja suunnitelma ohjaavat, varallisuus
+// näyttää pitkän linjan. Varallisuuden asetukset aukeavat sen omasta rattaasta.
+const FINANCE_TABS: Tab[] = [
+  { id: 'finance',       label: 'Kuukausi',    Icon: Wallet },
+  { id: 'finance-funds', label: 'Kassat',      Icon: PiggyBank },
+  { id: 'finance-plan',  label: 'Suunnitelma', Icon: SlidersHorizontal },
+  { id: 'wealth',        label: 'Varallisuus', Icon: TrendingUp },
 ]
+const FINANCE_VIEWS: View[] = ['finance', 'finance-funds', 'finance-plan', 'wealth', 'wealth-settings']
 
 // Planning spans both Fitness and Workout, so it hangs off the launcher rather
 // than living inside either tool's tab set. App-level settings sit next to it
@@ -71,7 +79,7 @@ const SINGLE: Partial<Record<View, Tab>> = {
 }
 
 function tabsForView(v: View): Tab[] {
-  if (v === 'wealth' || v === 'wealth-settings') return WEALTH_TABS
+  if (FINANCE_VIEWS.includes(v)) return FINANCE_TABS
   if (v === 'planning' || v === 'settings') return PLANNING_TABS
   if (v === 'tasks' || v === 'tasks-calendar') return TASKS_TABS
   const single = SINGLE[v]
@@ -82,7 +90,7 @@ function tabsForView(v: View): Tab[] {
 /** The tool a view belongs to, as the app bar names it. */
 export function toolTitle(v: View): string {
   if (v === 'today' || v === 'calendar' || v === 'weight' || v === 'analysis') return 'Fitness'
-  if (v === 'wealth' || v === 'wealth-settings') return 'Wealth'
+  if (FINANCE_VIEWS.includes(v)) return 'Talous'
   if (v === 'planning' || v === 'settings') return 'Suunnittelu'
   if (v === 'tasks' || v === 'tasks-calendar') return 'Tehtävät'
   return SINGLE[v]?.label ?? ''
@@ -116,7 +124,7 @@ export function NavBar({ view, setView, hidden }: Props) {
       className="fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-[480px] border-t border-white/[0.06] bg-[rgba(5,6,12,0.82)] pb-[env(safe-area-inset-bottom)]"
     >
       {tabs.map((tab) => {
-        const active = view === tab.id
+        const active = view === tab.id || (view === 'wealth-settings' && tab.id === 'wealth')
         return (
           <button
             key={tab.id}

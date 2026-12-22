@@ -60,6 +60,20 @@ reach the client through the normal sync path.
   back in `exercises` makes it look like training volume and inflates every
   session's slot count.
 
+### Talous: the repo is public, so its content is not here
+
+`fin_plans` (intent) and `fin_ledgers` (record) hold one JSON document per user,
+and no action writes to both. This repository is public: amounts, account names
+and trips never go into a migration, a test or a comment. Unlike workout
+content, finance content is created in the app or loaded straight into the
+database from outside git.
+
+Every change goes through `ledgerDo` / `planDo` as a plain-data action with its
+own ids and dates, because `src/lib/finance/store.ts` queues actions offline and
+replays them on top of a newer row. A reducer that calls `Date.now()` or
+`newId()` would give a different answer on replay. Undo sets `void`; it never
+deletes, so a restored move keeps its place relative to a balance check.
+
 ## The MCP can change the plan, never the record
 
 `api/mcp.ts` is one Vercel function serving both halves, and the split between

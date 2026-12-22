@@ -13,6 +13,9 @@ import { getPrefs, savePrefsLocal, pullPrefs, syncPrefsCloud, applyOrder, haptic
 import { setHapticsEnabled } from '../lib/haptics'
 import { exportAll } from '../lib/exportData'
 import type { ExportOutcome } from '../lib/exportData'
+import { useFinance } from '../lib/finance/store'
+import { currentMonth, currentWeek, weekLeft } from '../lib/finance/model'
+import { eur } from '../lib/finance/format'
 
 interface ToolDef {
   /** Stable key for the saved order — never rename these. It doubles as the
@@ -37,7 +40,7 @@ const TOOLS: ToolDef[] = [
   { id: 'tasks',    label: 'Tehtävät',     Icon: CheckSquare,    target: 'tasks' },
   { id: 'grocery',  label: 'Ostokset',     Icon: ShoppingBasket, target: 'grocery' },
   { id: 'mobility', label: 'Liikkuvuus',   Icon: Sprout,         target: 'mobility' },
-  { id: 'wealth',   label: 'Talous',       Icon: Wallet,         target: 'wealth' },
+  { id: 'wealth',   label: 'Talous',       Icon: Wallet,         target: 'finance' },
   { id: 'plan',     label: 'Suunnittelu ja asetukset', Icon: CalendarRange, tone: 'amber', wide: true, target: 'planning', sub: 'Blokit, ravintojaksot, perusarvot' },
   { id: 'testi',    label: 'Testi',        Icon: FlaskConical,   target: 'testi' },
   { id: 'friday',   label: 'Talk to Friday', Icon: Sparkles,     target: null },
@@ -119,6 +122,16 @@ export function HomeView({ setView, lastView, fitnessRemaining }: Props) {
   const [stagger] = useState(() => !staggerPlayed)
   useEffect(() => { staggerPlayed = true }, [])
 
+  // Talous-ruudussa sama luku kuin Kuukausi-näkymän isona numerona.
+  const { ledger } = useFinance()
+  const week = currentWeek(currentMonth(ledger))
+  const details: Partial<Record<Tool, string>> = {
+    fitness: fitnessRemaining !== undefined
+      ? `${Math.round(fitnessRemaining).toLocaleString('fi-FI')} kcal ${fitnessRemaining < 0 ? 'yli' : 'jäljellä'}`
+      : undefined,
+    wealth: week ? eur(weekLeft(ledger, week)) : undefined,
+  }
+
   const now = new Date()
   const reorder = useDragReorder((fromId, toId) => persist(moveById(tools, fromId, toId)))
 
@@ -147,9 +160,7 @@ export function HomeView({ setView, lastView, fitnessRemaining }: Props) {
             key={tool.id}
             tool={tool}
             resolvedTarget={targetFor(tool)}
-            detail={tool.id === 'fitness' && fitnessRemaining !== undefined
-              ? `${Math.round(fitnessRemaining).toLocaleString('fi-FI')} kcal ${fitnessRemaining < 0 ? 'yli' : 'jäljellä'}`
-              : undefined}
+            detail={details[tool.id]}
             reorder={reorder}
             onOpen={() => {
               const t = targetFor(tool)

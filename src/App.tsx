@@ -36,6 +36,10 @@ import { getLock, takeLockOffer } from './lib/appLock'
 import { HomeView } from './views/HomeView'
 import { SnackbarHost } from './components/ui/Snackbar'
 import { WealthView, prefetchWealth } from './views/WealthView'
+import { FinanceMonthView } from './views/FinanceMonthView'
+import { FinanceFundsView } from './views/FinanceFundsView'
+import { FinancePlanView } from './views/FinancePlanView'
+import { startFinance } from './lib/finance/store'
 import { WealthSettingsView } from './views/WealthSettingsView'
 import { WorkoutView } from './views/WorkoutView'
 import { GroceryView, prefetchGrocery } from './views/GroceryView'
@@ -121,6 +125,12 @@ export default function App() {
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
   }, [view])
+
+  // Talouden varasto odottaa varmistunutta kirjautumista: jonossa olevat
+  // kirjaukset lähtevät vasta kun tiedetään kenen ne ovat.
+  useEffect(() => {
+    if (user && grantedTools.includes('wealth')) void startFinance(user.id)
+  }, [user, grantedTools])
 
   // Warm the caches of the tools that live entirely in the cloud, so their
   // first open shows data instead of a spinner followed by a full repaint.
@@ -593,6 +603,24 @@ export default function App() {
       {view === 'home' && (
         <m.div key={view} {...viewMotion}>
           <HomeView setView={setView} lastView={lastToolView} fitnessRemaining={fitnessRemaining} />
+        </m.div>
+      )}
+
+      {view === 'finance' && (
+        <m.div key={view} {...viewMotion}>
+          <FinanceMonthView />
+        </m.div>
+      )}
+
+      {view === 'finance-funds' && (
+        <m.div key={view} {...viewMotion}>
+          <FinanceFundsView />
+        </m.div>
+      )}
+
+      {view === 'finance-plan' && (
+        <m.div key={view} {...viewMotion}>
+          <FinancePlanView />
         </m.div>
       )}
 

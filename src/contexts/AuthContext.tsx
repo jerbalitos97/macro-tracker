@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { clearLock, markLockOffer } from '../lib/appLock'
+import { stopFinance, syncFinance } from '../lib/finance/store'
 
 interface AuthState {
   user: User | null
@@ -65,6 +66,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     // Lukko kuuluu tälle kirjautumiselle; seuraava kirjautuja asettaa omansa.
     clearLock()
+    // Viimeiset kirjaukset perille ennen kuin rahatiedot poistuvat laitteelta.
+    await syncFinance()
+    stopFinance()
     await supabase?.auth.signOut()
   }
 

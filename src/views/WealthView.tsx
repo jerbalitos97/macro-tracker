@@ -11,6 +11,8 @@ import {
   currentAssetValue,
   currentPortfolioValue,
 } from '../lib/wealth/projection'
+import { NoteList } from '../components/finance/NoteList'
+import { useFinance } from '../lib/finance/store'
 import { formatMoney, formatPercent } from '../lib/wealth/format'
 import type { Asset, AssetValue, Settings } from '../lib/wealth/types'
 import { Button, Card, Chip, DragItem, useDragReorder, moveById, moveByDelta, snack } from '../components/ui'
@@ -69,6 +71,7 @@ export function WealthView({ onOpenSettings }: Props) {
   // projection calculation, as if they didn't exist (or produced nothing).
   const [excludedIds, setExcludedIds] = useState<Set<string>>(new Set())
   const [adding, setAdding] = useState(false)
+  const { plan } = useFinance()
   // Deleted but still undoable: hidden everywhere on this screen, deleted in
   // the database only once the undo window has passed.
   const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(new Set())
@@ -398,6 +401,7 @@ export function WealthView({ onOpenSettings }: Props) {
           )
         })}
       </div>
+      {plan && <NoteList plan={plan} list="watch" title="Omat ostorajat" addLabel="Lisää ostoraja" />}
     </main>
   )
 }
