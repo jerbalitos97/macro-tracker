@@ -41,12 +41,13 @@ vi.mock('@supabase/supabase-js', () => {
       this.done = { data: null, error: null }
       return this
     }
-    insert(row: Row) {
-      const withId = { id: ++db.seq, at: new Date().toISOString(), undone_at: null, ...row }
-      db.tables[this.t].push(withId)
-      this.done = { data: withId, error: null }
+    insert(row: Row | Row[]) {
+      const rows = (Array.isArray(row) ? row : [row]).map((r) => ({ id: ++db.seq, at: new Date().toISOString(), undone_at: null, ...r }))
+      db.tables[this.t].push(...rows)
+      this.done = { data: Array.isArray(row) ? rows : rows[0], error: null }
       return this
     }
+    in(k: string, vs: unknown[]) { this.filters.push((r) => vs.map(String).includes(String(r[k]))); return this }
     then<T>(res: (v: { data: unknown; error: null }) => T) {
       if (this.done) return Promise.resolve(res(this.done))
       const hit = db.tables[this.t].filter((r) => this.filters.every((f) => f(r)))
@@ -393,6 +394,43 @@ describe('yhteys päästä päähän', () => {
     const undoDry = toolResult(await post(rpc('tools/call', { name: 'undo_write', arguments: { writeId: done.writeId } })))
     await post(rpc('tools/call', { name: 'undo_write', arguments: { writeId: done.writeId, confirm: undoDry.confirmToken } }))
     expect(db.tables.workout_blocks).toHaveLength(0)
+  })
+
+  it('ostoslista: vain lisäys, kaksi kutsua, jo listalla oleva ohitetaan, peruutus poistaa vain lisätyt', async () => {
+    db.tables.grocery_lists = [{ id: 'L1', owner_id: 'me', name: 'Ostoslista' }, { id: 'L2', owner_id: 'someone-else' }]
+    db.tables.grocery_items = [{ id: 900, list_id: 'L1', name: 'Maito', done: false }]
+    const items = [
+      { name: 'maito', category: 'maito' },
+      { name: 'Banaani', category: 'hedelmat', amount: 6 },
+      { name: 'Rahka', category: 'maito' },
+    ]
+    const call = (args: Row) => post(rpc('tools/call', { name: 'add_grocery_items', arguments: args })).then(toolResult)
+
+    const dry = await call({ items })
+    expect(dry).toMatchObject({ dryRun: true, wrote: false })
+    expect(db.tables.grocery_items).toHaveLength(1)
+
+    const done = await call({ items, confirm: dry.confirmToken })
+    expect(done.wrote).toBe(true)
+    const names = db.tables.grocery_items.map((r) => r.name)
+    expect(names).toEqual(['Maito', 'Banaani', 'Rahka'])
+    expect(db.tables.grocery_items.every((r) => r.list_id === 'L1')).toBe(true)
+    expect(db.tables.grocery_items[1]).toMatchObject({ amount: 6, unit: 'pcs', category: 'hedelmat' })
+
+    // Sama pyyntö uudestaan: kaikki on jo listalla → ei kirjoitusta.
+    expect(await call({ items })).toMatchObject({ unchanged: true, wrote: false })
+
+    const undoDry = toolResult(await post(rpc('tools/call', { name: 'undo_write', arguments: { writeId: done.writeId } })))
+    await post(rpc('tools/call', { name: 'undo_write', arguments: { writeId: done.writeId, confirm: undoDry.confirmToken } }))
+    expect(db.tables.grocery_items.map((r) => r.name)).toEqual(['Maito'])
+  })
+
+  it('ostoslista: väärä kategoria on virhe eikä kirjoitus', async () => {
+    db.tables.grocery_lists = [{ id: 'L1', owner_id: 'me' }]
+    db.tables.grocery_items = []
+    const r = toolResult(await post(rpc('tools/call', { name: 'add_grocery_items', arguments: { items: [{ name: 'X', category: 'nope' }] } })))
+    expect(r.ok).toBe(false)
+    expect(db.tables.grocery_items).toHaveLength(0)
   })
 
   it('tuntematon työkalu on virhe eikä kirjoitus', async () => {

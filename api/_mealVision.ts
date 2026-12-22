@@ -225,7 +225,7 @@ export async function analyseWithOpenRouter(opts: {
   let rateLimitRetried = false
   let lastMeta = ''
 
-  const body = JSON.stringify({
+  const request = {
     model: opts.models[0],
     models: opts.models,
     temperature: 0.2,
@@ -252,9 +252,19 @@ export async function analyseWithOpenRouter(opts: {
         ],
       },
     ],
-  })
+  }
+  const body = JSON.stringify(request)
+  // Varareitti: sama pyyntö ilman valinnaisia parametreja. OpenRouter vastaa
+  // "Provider returned error", kun ylävirran tarjoaja hylkää pyynnön, ja
+  // ilmaismallien tarjoajilla tavallisin syy on parametri jota ne eivät tue
+  // (response_format tai reasoning). Parseri osaa kaivaa JSONin vapaasta
+  // tekstistä, joten ilman niitä menetetään vain vähän.
+  const { response_format: _rf, reasoning: _r, ...plainRequest } = request
+  const plainBody = JSON.stringify(plainRequest)
+  let usePlain = false
 
-  /** Yksi kutsu; 429 saa yhden uusinnan koko analyysin aikana. */
+  /** Yksi kutsu; 429 saa yhden uusinnan koko analyysin aikana, ja tarjoajan
+   *  hylkäys yhden uusinnan ilman valinnaisia parametreja. */
   async function call(): Promise<string> {
     for (;;) {
       const res = await doFetch(OPENROUTER_URL, {
@@ -264,11 +274,11 @@ export async function analyseWithOpenRouter(opts: {
           'content-type': 'application/json',
           'x-title': 'Friday',
         },
-        body,
+        body: usePlain ? plainBody : body,
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       })
       const json = (await res.json().catch(() => null)) as {
-        error?: { code?: number; message?: string }
+        error?: { code?: number; message?: string; metadata?: { raw?: unknown; provider_name?: unknown } }
         model?: string
         choices?: { finish_reason?: string; message?: { content?: unknown; reasoning?: unknown } }[]
       } | null
@@ -279,12 +289,21 @@ export async function analyseWithOpenRouter(opts: {
       if (limited || !res.ok || json?.error) {
         // Vercelin lokiin syy, jotta "ruuhkautunut" on jäljitettävissä.
         // Vain tila ja OpenRouterin viesti — ei avainta eikä kuvaa.
-        console.warn('openrouter error', res.status, json?.error?.code, json?.error?.message)
+        // metadata.raw on tarjoajan oma virhe: ilman sitä "Provider returned
+        // error" ei kerro mitään. Lyhennetty, ettei loki täyty.
+        const meta = json?.error?.metadata
+        const raw = meta?.raw === undefined ? '' : String(typeof meta.raw === 'string' ? meta.raw : JSON.stringify(meta.raw)).slice(0, 300)
+        console.warn('openrouter error', res.status, json?.error?.code, json?.error?.message, meta?.provider_name ?? '', raw, usePlain ? '(plain)' : '')
       }
       if (limited) {
         if (rateLimitRetried) throw new VisionError(429, RATE_LIMIT_MESSAGE)
         rateLimitRetried = true
         await sleep(res.status === 429 ? retryAfterMs(res) : RATE_LIMIT_WAIT_MS)
+        continue
+      }
+      if ((!res.ok || json?.error) && !usePlain && res.status !== 401 && res.status !== 402) {
+        // 401/402 (avain, saldo) eivät korjaannu parametreja karsimalla.
+        usePlain = true
         continue
       }
       if (!res.ok || json?.error) {

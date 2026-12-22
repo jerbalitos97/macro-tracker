@@ -6,6 +6,7 @@ import { parsePositiveDecimal, isValidDecimalInput } from '../lib/format'
 import { computeWeightTrend } from '../lib/weight'
 import { analyzeBloat } from '../lib/bloat'
 import { Card, Button, Field } from '../components/ui'
+import { useCountUp } from '../lib/useCountUp'
 
 // Logging only. Everything that judges progress — target lines, projections,
 // the TDEE check, the deficit arithmetic — moved to Analyysi, so this screen
@@ -27,6 +28,9 @@ export function WeightView({ weights, onAddWeight, onDeleteWeight, onToggleExclu
   const [showAll, setShowAll] = useState(false)
 
   const trend = useMemo(() => computeWeightTrend(weights), [weights])
+  // Kirjaus siirtää keskiarvoa sadasosia; juoksu näyttää suunnan. Ensimmäinen
+  // punnitus (null → arvo) näytetään heti eikä juosta nollasta.
+  const shownTrend = useCountUp(trend.currentTrend ?? 0, { maxJump: 5, instantFromZero: true })
   const bloat = useMemo(() => analyzeBloat(weights, trend), [weights, trend])
 
   const handleAdd = () => {
@@ -69,7 +73,7 @@ export function WeightView({ weights, onAddWeight, onDeleteWeight, onToggleExclu
           <div className="flex items-end justify-between">
             <div>
               <span className="num-display text-[56px] leading-none">
-                {trend.currentTrend.toFixed(2).replace('.', ',')}
+                {shownTrend.toFixed(2).replace('.', ',')}
               </span>
               <span className="ml-1.5 text-[18px] font-normal text-muted">kg</span>
             </div>

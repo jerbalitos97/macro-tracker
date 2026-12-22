@@ -10,6 +10,8 @@ import { ProgressBar } from '../components/ProgressBar'
 import { Card, Button, Field, RingGauge, snack } from '../components/ui'
 import { useCountUp } from '../lib/useCountUp'
 import { haptic } from '../lib/haptics'
+import { AnimatePresence, m as M } from 'motion/react'
+import { SPRING, T_FAST } from '../lib/motion'
 
 const DAY_TYPE_LABEL: Record<string, string> = {
   rest:       'Lepopäivä',
@@ -54,6 +56,29 @@ function deleteWithUndo(
   }
 }
 
+/** Aterialista jossa poisto ja Kumoa näkyvät liikkeenä: poistettu rivi
+ *  häipyy ja alla olevat liukuvat ylös (popLayout + layout="position"),
+ *  palautettu rivi häivytetään takaisin ja muut väistävät. Ilman tätä
+ *  Kumoa-napin jälkeen rivi vain ilmestyi, eikä ollut selvää mikä palasi. */
+function MealRows({ meals, onDelete }: { meals: Meal[]; onDelete: (id: number) => void }) {
+  return (
+    <AnimatePresence initial={false} mode="popLayout">
+      {meals.map((meal) => (
+        <M.div
+          key={meal.id}
+          layout="position"
+          transition={SPRING}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: T_FAST }}
+        >
+          <MealRow meal={meal} onDelete={onDelete} />
+        </M.div>
+      ))}
+    </AnimatePresence>
+  )
+}
+
 export function TodayView({
   day,
   meals,
@@ -85,6 +110,7 @@ export function TodayView({
   const effectiveBudget = day.budget + totalBurnKcal
   const remaining = effectiveBudget - day.consumed
   const shownRemaining = useCountUp(remaining)
+  const shownProtein = useCountUp(day.protein)
   const proteinRemaining = Math.max(0, proteinTarget - day.protein)
   const pctConsumed = effectiveBudget > 0 ? day.consumed / effectiveBudget : 0
 
@@ -192,7 +218,7 @@ export function TodayView({
           <div className="flex justify-between text-[14px] leading-5 text-[#CDE7EC]">
             <span>Proteiini</span>
             <span className="tabular-nums">
-              {Math.round(day.protein)} / {proteinTarget} g
+              {Math.round(shownProtein)} / {proteinTarget} g
               {proteinRemaining <= 0 && ' · täynnä'}
             </span>
           </div>
@@ -316,10 +342,8 @@ export function TodayView({
             Ei vielä aterioita.
           </div>
         ) : (
-          <div className="list-stagger flex flex-col gap-0.5 overflow-hidden rounded-[20px]">
-            {meals.map((m) => (
-              <MealRow key={m.id} meal={m} onDelete={deleteMeal} />
-            ))}
+          <div className="list-stagger relative flex flex-col gap-0.5 overflow-hidden rounded-[20px]">
+            <MealRows meals={meals} onDelete={deleteMeal} />
           </div>
         )}
       </div>
@@ -471,6 +495,8 @@ function LogOnlyToday({
   const [mealOpen, setMealOpen] = useState(false)
   const kcal = meals.reduce((s, m) => s + Number(m.kcal), 0)
   const protein = meals.reduce((s, m) => s + Number(m.protein), 0)
+  const shownKcal = useCountUp(kcal)
+  const shownProtein = useCountUp(protein)
   const dayName = formatDayOfWeek(toISO(new Date()))
 
   const add: Props['onAddMeal'] = (m) => {
@@ -493,11 +519,11 @@ function LogOnlyToday({
         <div className={cardLabel}>Syöty tänään</div>
         <div className="flex items-baseline gap-4">
           <div className="font-display text-[34px] font-semibold tabular-nums tracking-[-0.025em] text-text">
-            {Math.round(kcal).toLocaleString('fi-FI')}
+            {Math.round(shownKcal).toLocaleString('fi-FI')}
             <span className="ml-1 text-[14px] font-normal text-muted">kcal</span>
           </div>
           <div className="text-[14px] tabular-nums text-muted">
-            {Math.round(protein)} g proteiinia
+            {Math.round(shownProtein)} g proteiinia
           </div>
         </div>
       </Card>
@@ -507,8 +533,8 @@ function LogOnlyToday({
         {meals.length === 0 ? (
           <div className="py-2.5 text-[14px] text-fg-muted">Ei vielä aterioita.</div>
         ) : (
-          <div className="list-stagger flex flex-col gap-0.5 overflow-hidden rounded-[20px]">
-            {meals.map((m) => <MealRow key={m.id} meal={m} onDelete={deleteMeal} />)}
+          <div className="list-stagger relative flex flex-col gap-0.5 overflow-hidden rounded-[20px]">
+            <MealRows meals={meals} onDelete={deleteMeal} />
           </div>
         )}
       </div>

@@ -14,6 +14,7 @@ import {
 import { NoteList } from '../components/finance/NoteList'
 import { useFinance } from '../lib/finance/store'
 import { formatMoney, formatPercent } from '../lib/wealth/format'
+import { useCountUp } from '../lib/useCountUp'
 import type { Asset, AssetValue, Settings } from '../lib/wealth/types'
 import { Button, Card, Chip, DragItem, useDragReorder, moveById, moveByDelta, snack } from '../components/ui'
 
@@ -150,6 +151,10 @@ export function WealthView({ onOpenSettings }: Props) {
     () => currentPortfolioValue(includedAssets, values),
     [includedAssets, values],
   )
+  // Arvon lisäys tai skenaarion vaihto juoksee uuteen summaan. Euroissa
+  // muutokset ovat isoja, joten hyppyrajaa ei ole; ensilataus nollasta näkyy
+  // heti.
+  const shownPortfolio = useCountUp(portfolioValue, { maxJump: Infinity, instantFromZero: true })
 
   const initialPortfolioValue = useMemo(() => {
     const byAsset = new Map<string, AssetValue[]>()
@@ -227,7 +232,7 @@ export function WealthView({ onOpenSettings }: Props) {
           Portfolio total{excludedIds.size > 0 ? ' · scenario' : ''}
         </span>
         <span className="num-display text-[52px] leading-[56px]">
-          {formatMoney(portfolioValue, settings.currency)}
+          {formatMoney(shownPortfolio, settings.currency)}
         </span>
         {shownAssets.length > 0 && (
           <span className={`text-[15px] ${overallChange >= 0 ? 'text-[#bbf7d0]' : 'text-danger'}`}>
@@ -369,7 +374,10 @@ export function WealthView({ onOpenSettings }: Props) {
       </div>
       <AddAssetForm open={adding} onClose={() => setAdding(false)} onAdded={refresh} />
       <div ref={assetDrag.containerRef} className="flex flex-col gap-3">
-        {shownAssets.map((a, i) => {
+        {assetDrag.arrange(shownAssets).map((a) => {
+          // Väri sidotaan paikkaan oikeassa järjestyksessä, ei vedon
+          // esikatselussa, ettei raahattava kortti vaihda väriä kesken vedon.
+          const i = shownAssets.findIndex((x) => x.id === a.id)
           const sortedOwn = values
             .filter((v) => v.assetId === a.id)
             .sort((x, y) => x.recordedAt.localeCompare(y.recordedAt))

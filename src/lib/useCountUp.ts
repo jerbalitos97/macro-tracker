@@ -10,13 +10,31 @@ import { useEffect, useRef, useState } from 'react'
 // näkymän avaaminen ei ole tapahtuma jota pitäisi juhlia — ja jokaisen
 // välilehden vaihdon jälkeen alusta juokseva luku olisi kikka, ei palaute.
 
-/** Nopeampi kuin animaatiot yleensä: luku on tietoa, ja tieto saa odottaa
- *  korkeintaan hetken. */
-const DEFAULT_MS = 480
+/** Luku on tietoa, ja tieto saa odottaa korkeintaan hetken. 300 ms on
+ *  mikroanimaatioiden yläraja (src/lib/motion.ts); 480 ms tuntui viipyvältä
+ *  kun samaa juoksua alkoi näkyä useammassa luvussa. */
+const DEFAULT_MS = 300
+
+/** Tätä isompi muutos ei ole sama luku kasvamassa vaan eri luku. */
+const DEFAULT_MAX_JUMP = 20000
+
+export interface CountUpOptions {
+  ms?: number
+  /** Muutos jota ei juosta vaan näytetään heti. Kaloreille 20 000 (jakson
+   *  vaihto), painolle muutama kilo (ensimmäinen punnitus nollasta). */
+  maxJump?: number
+  /** Nollasta lähtevä muutos näytetään heti. Asynkronisesti latautuvalle
+   *  luvulle: datan saapuminen ei ole muutos jota juhlitaan. */
+  instantFromZero?: boolean
+}
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 
-export function useCountUp(value: number, ms: number = DEFAULT_MS): number {
+export function useCountUp(value: number, opts: number | CountUpOptions = {}): number {
+  const o = typeof opts === 'number' ? { ms: opts } : opts
+  const ms = o.ms ?? DEFAULT_MS
+  const maxJump = o.maxJump ?? DEFAULT_MAX_JUMP
+  const instantFromZero = o.instantFromZero ?? false
   const [shown, setShown] = useState(value)
   const from = useRef(value)
   const raf = useRef<number | null>(null)
@@ -32,7 +50,7 @@ export function useCountUp(value: number, ms: number = DEFAULT_MS): number {
 
     // Iso hyppy (esim. jakson vaihto) ei kuulu juostavaksi — se ei ole sama
     // luku kasvamassa vaan eri luku. Raja on tarkoituksella karkea.
-    const jump = Math.abs(value - start) > 20000
+    const jump = Math.abs(value - start) > maxJump || (instantFromZero && start === 0)
 
     if (reduce || jump) {
       from.current = value
@@ -64,7 +82,7 @@ export function useCountUp(value: number, ms: number = DEFAULT_MS): number {
       if (raf.current !== null) cancelAnimationFrame(raf.current)
       raf.current = null
     }
-  }, [value, ms])
+  }, [value, ms, maxJump, instantFromZero])
 
   return shown
 }

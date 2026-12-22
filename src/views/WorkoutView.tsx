@@ -79,7 +79,7 @@ function TemplateGroup({ group, onOpen, onDelete, onReorder }: GroupProps) {
 
   return (
     <div ref={reorder.containerRef} className="grid grid-cols-2 gap-3">
-      {group.map((t) => {
+      {reorder.arrange(group).map((t) => {
         const c = templateColor(t)
         return (
           <DragItem
@@ -577,7 +577,6 @@ export function WorkoutView({ settings, burns, bodyWeightKg, onAddBurn }: Props)
               </span>
               <span
                 className="break-words text-[40px] font-[250] leading-[44px] tracking-[-0.03em] text-text"
-                style={{ fontVariationSettings: "'opsz' 144, 'wdth' 110" }}
               >
                 {nextTemplate.name}
               </span>

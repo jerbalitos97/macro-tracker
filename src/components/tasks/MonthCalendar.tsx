@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { toISO } from '../../lib/dates'
+import { SlideSwap } from '../ui/SlideSwap'
 
 interface Props {
   year: number
@@ -73,9 +74,10 @@ export function MonthCalendar({
         ))}
       </div>
 
-      {/* key kuukaudesta: kuukauden vaihto häivyttää uuden ruudukon sisään
+      {/* Kuukauden vaihto liukuu navigoinnin suuntaan (edellinen ← / → seuraava)
           sen sijaan että numerot vain hyppäisivät paikoilleen. */}
-      <div key={`${year}-${monthIndex0}`} className="view-enter grid grid-cols-7 gap-1">
+      <SlideSwap swapKey={`${year}-${String(monthIndex0).padStart(2, '0')}`}>
+      <div className="grid grid-cols-7 gap-1">
         {cells.map((c, i) => {
           if (!c) return <div key={`pad-${i}`} aria-hidden />
           const open = openByDate.get(c.iso) ?? 0
@@ -107,6 +109,7 @@ export function MonthCalendar({
           )
         })}
       </div>
+      </SlideSwap>
     </div>
   )
 }

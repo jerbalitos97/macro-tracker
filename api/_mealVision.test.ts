@@ -118,4 +118,28 @@ describe('analyseWithOpenRouter', () => {
     expect(r.kcalRange).toEqual([225, 375])
     expect(r.protein).toBe(0)
   })
+
+  it('tarjoajan hylkäys: yksi uusinta ilman response_formatia ja reasoningia', async () => {
+    const bodies: Record<string, unknown>[] = []
+    const fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)))
+      if (bodies.length === 1) {
+        return new Response(JSON.stringify({ error: { code: 400, message: 'Provider returned error', metadata: { raw: 'response_format not supported' } } }), { status: 400 })
+      }
+      return completion(JSON.stringify(MEAL_JSON))
+    })
+    const r = await analyseWithOpenRouter({ ...base, deps: { fetch: fetch as unknown as typeof globalThis.fetch } })
+    expect(r.calories).toBe(425)
+    expect(bodies).toHaveLength(2)
+    expect(bodies[0]).toHaveProperty('response_format')
+    expect(bodies[1]).not.toHaveProperty('response_format')
+    expect(bodies[1]).not.toHaveProperty('reasoning')
+    expect(bodies[1].models).toEqual(base.models)
+  })
+
+  it('tarjoajan hylkäys kahdesti: virhe näyttää viestin', async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ error: { code: 400, message: 'Provider returned error' } }), { status: 400 }))
+    await expect(analyseWithOpenRouter({ ...base, deps: { fetch: fetch as unknown as typeof globalThis.fetch } })).rejects.toThrow('Provider returned error')
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
 })

@@ -19,7 +19,7 @@ import type { Clash } from '../lib/planning'
 import { toISO, formatDateShort, daysBetween, addDays, getWeekdayNum } from '../lib/dates'
 import { GoalPeriodModal } from '../components/GoalPeriodModal'
 import { useAuth } from '../contexts/AuthContext'
-import { Card, Button, snack } from '../components/ui'
+import { Card, Button, Disclosure, snack } from '../components/ui'
 import { guardSettings } from '../lib/maintenanceGuard'
 
 // Training and nutrition are planned here, against each other.
@@ -695,10 +695,10 @@ export function PlanningView({ settings, setSettings, weights }: Props) {
         </Card>
       </div>
 
-      <details>
-        <summary className="flex min-h-11 cursor-pointer select-none items-center gap-1 px-1 text-[14px] font-medium text-[#22d3ee] [list-style:none]">
-          ▸ Mistä rajat tulevat
-        </summary>
+      <Disclosure
+        summaryClassName="flex cursor-pointer select-none items-center gap-1 px-1 text-[14px] font-medium text-[#22d3ee]"
+        summary="▸ Mistä rajat tulevat"
+      >
         <div className="mt-1 px-1 text-[14px] leading-5 text-fg-muted">
           <p className="m-0 mb-1.5">
             Jokainen blokin tarkoitus kantaa ylärajan sille, kuinka nopeaa painonpudotusta se
@@ -715,7 +715,7 @@ export function PlanningView({ settings, setSettings, weights }: Props) {
             Analyysissä ja rajaa kannattaa säätää sen mukaan.
           </p>
         </div>
-      </details>
+      </Disclosure>
 
       </>
       )}

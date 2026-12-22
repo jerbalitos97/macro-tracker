@@ -1,5 +1,5 @@
 import { ChevronLeft, Trash2, Dumbbell, Pencil, Flame, Check } from 'lucide-react'
-import { Card, Button } from '../ui'
+import { Card, Button, Disclosure } from '../ui'
 import { fromISO } from '../../lib/dates'
 import type { Workout, SetEntry } from '../../lib/workouts'
 import type { LoggableBurn } from '../../lib/energy'
@@ -156,10 +156,10 @@ export function WorkoutSummary({ workout, onClose, onDelete, onEdit, burn, onLog
             </div>
           )}
 
-          <details className="mt-2">
-            <summary className="flex min-h-10 cursor-pointer select-none items-center gap-1 text-[14px] font-semibold text-cyan [list-style:none]">
-              ▸ Miten arvio lasketaan
-            </summary>
+          <Disclosure className="mt-2"
+            summaryClassName="flex !min-h-10 cursor-pointer select-none items-center gap-1 text-[14px] font-semibold text-cyan"
+            summary="▸ Miten arvio lasketaan"
+          >
             <div className="mt-1.5 text-[14px] leading-5 text-fg-muted">
               <p className="m-0 mb-1">
                 Vain kuitatut sarjat lasketaan. Kunkin sarjan kesto arvioidaan toistoista
@@ -179,7 +179,7 @@ export function WorkoutSummary({ workout, onClose, onDelete, onEdit, burn, onLog
                 söisi hiljaa sitä vajetta johon koko suunnitelma nojaa.
               </p>
             </div>
-          </details>
+          </Disclosure>
         </Card>
       )}
 

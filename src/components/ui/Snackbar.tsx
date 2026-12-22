@@ -77,7 +77,15 @@ export function SnackbarHost({ aboveNav }: { aboveNav: boolean }) {
             {s.onAction && (
               <button
                 type="button"
-                onClick={() => { s.onAction?.(); dismissSnack() }}
+                // Kerran per snackbar. Häipyvä snackbar on vielä näkyvissä ja
+                // ottaa painalluksen vastaan (ettei tuplanapautus valu alla
+                // olevaan nappiin), mutta toinen "Kumoa" ei saa enää tehdä
+                // mitään — ennen palautus tuplaantui (ateria kahdesti).
+                onClick={() => {
+                  if (current?.id !== s.id) return
+                  dismissSnack()
+                  s.onAction?.()
+                }}
                 className="min-h-10 shrink-0 rounded-full px-3 text-[14px] font-semibold text-[#006874]"
               >
                 {s.actionLabel ?? 'Kumoa'}

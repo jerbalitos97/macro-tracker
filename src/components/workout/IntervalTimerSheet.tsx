@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Play, Check, Trash2, X, ArrowUp, ArrowDown, Pause, Info, Plus } from 'lucide-react'
-import { Sheet, Button } from '../ui'
+import { Sheet, Button, IconSwap } from '../ui'
 import type { LoggedExercise, IntervalConfig } from '../../lib/workouts'
 import { beep, primeAudio, speak, stopSpeech } from '../../lib/audio'
 import { haptic } from '../../lib/haptics'
@@ -254,7 +254,10 @@ export function IntervalTimerSheet({ exercise, onChange, onRemoveExercise, onMov
                 }}
                 className="flex min-h-12 items-center gap-1.5 rounded-full border border-white/[0.18] px-5 text-[14px] font-medium text-text"
               >
-                {paused ? <><Play size={14} /> Jatka</> : <><Pause size={14} /> Tauko</>}
+                <IconSwap swapKey={paused ? 'play' : 'pause'}>
+                  {paused ? <Play size={14} /> : <Pause size={14} />}
+                </IconSwap>
+                {paused ? 'Jatka' : 'Tauko'}
               </button>
             )}
             <button

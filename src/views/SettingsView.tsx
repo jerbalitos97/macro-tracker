@@ -2,10 +2,7 @@ import { useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import type { Settings } from '../types'
 import { useAuth } from '../contexts/AuthContext'
-import { Sheet } from '../components/ui'
-import { ChevronRight, Download, Lock, LogOut, Upload, UserRound, Vibrate } from 'lucide-react'
-import { LockSetup } from '../components/AppLock'
-import { clearLock, getLock } from '../lib/appLock'
+import { ChevronRight, Download, LogOut, Upload, UserRound, Vibrate } from 'lucide-react'
 import { getPrefs, savePrefsLocal, syncPrefsCloud, hapticsOn } from '../lib/uiPrefs'
 import { setHapticsEnabled, haptic } from '../lib/haptics'
 
@@ -31,8 +28,6 @@ const listRow =
   'flex min-h-16 w-full items-center gap-3.5 bg-[var(--surface-1)] px-4 py-2.5 text-left text-text'
 const rowTitle = 'block text-[16px] leading-6'
 const rowMeta = 'block text-[14px] leading-5 text-fg-muted'
-const textBtn =
-  'inline-flex min-h-11 items-center rounded-full bg-transparent px-3 text-[14px] font-semibold text-[#22d3ee]'
 
 /** 40px tonal icon disc at the start of a list row. */
 function RowIcon({ children, danger = false }: { children: React.ReactNode; danger?: boolean }) {
@@ -147,7 +142,6 @@ export function SettingsView({ usedBytes, onExport, onImport, user }: Props) {
             </div>
             {user && (
               <>
-                <LockSettings userId={user.id} label={user.email ?? 'Friday'} />
                 <button type="button" className={`${listRow} !text-[#FFB4AB]`} onClick={() => signOut()}>
                   <RowIcon danger><LogOut size={20} /></RowIcon>
                   <span className={`${rowTitle} flex-1`}>Kirjaudu ulos</span>
@@ -216,38 +210,3 @@ function HapticsRow({ userId }: { userId?: string }) {
   )
 }
 
-// Sovelluslukko: laitekohtainen, ks. lib/appLock.ts.
-function LockSettings({ userId, label }: { userId: string; label: string }) {
-  const [open, setOpen] = useState(false)
-  const [config, setConfig] = useState(() => getLock(userId))
-  const close = () => {
-    setOpen(false)
-    setConfig(getLock(userId))
-  }
-  const status = !config
-    ? 'Ei käytössä'
-    : [config.credentialId && 'tunnistus', config.pin && 'PIN'].filter(Boolean).join(' + ')
-
-  return (
-    <div className={listRow}>
-      <RowIcon><Lock size={20} /></RowIcon>
-      <span className="min-w-0 flex-1">
-        <span className={rowTitle}>Sovelluslukko</span>
-        <span className={rowMeta}>{status}</span>
-      </span>
-      <span className="flex shrink-0 gap-0.5">
-        {config && (
-          <button type="button" className={textBtn} onClick={() => { clearLock(); setConfig(null) }}>
-            Poista
-          </button>
-        )}
-        <button type="button" className={textBtn} onClick={() => setOpen(true)}>
-          {config ? 'Muuta' : 'Ota käyttöön'}
-        </button>
-      </span>
-      <Sheet open={open} onClose={close} title="Sovelluslukko">
-        <LockSetup userId={userId} label={label} onDone={close} />
-      </Sheet>
-    </div>
-  )
-}

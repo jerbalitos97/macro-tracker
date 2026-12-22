@@ -122,7 +122,9 @@ export async function getItems(listId: string): Promise<GroceryItem[]> {
 // ── Mutations ────────────────────────────────────────────────────────────────
 export async function addItem(
   listId: string,
-  input: { name: string; amount: number | null; unit: Unit | null },
+  /** `category` vain palautukselle (Kumoa): käsin vaihdettu osasto säilyy.
+   *  Uusi tuote luokitellaan nimestä. */
+  input: { name: string; amount: number | null; unit: Unit | null; category?: CategoryKey },
 ): Promise<void> {
   if (!supabase) return
   await supabase.from('grocery_items').insert({
@@ -130,7 +132,7 @@ export async function addItem(
     name: input.name.trim(),
     amount: input.amount,
     unit: input.unit,
-    category: classify(input.name),
+    category: input.category ?? classify(input.name),
   })
 }
 

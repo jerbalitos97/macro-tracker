@@ -201,7 +201,7 @@ export function TemplateEditor({ initial, blocks = [], onSave, onCancel }: Props
         Liikkeet ({exercises.length})
       </div>
       <div ref={reorder.containerRef} className="flex flex-col gap-2.5">
-        {exercises.map((e, i) => (
+        {reorder.arrange(exercises).map((e, i) => (
           <DragItem
             key={e.id}
             id={e.id}

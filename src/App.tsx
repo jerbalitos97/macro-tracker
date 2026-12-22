@@ -31,8 +31,7 @@ import { LoginView } from './views/LoginView'
 import { ResetPasswordView } from './views/ResetPasswordView'
 import { LogCalendarView } from './views/LogCalendarView'
 import { recoveryTokenFromUrl } from './lib/passwordReset'
-import { LockScreen, LockOfferSheet, useAppLock } from './components/AppLock'
-import { getLock, takeLockOffer } from './lib/appLock'
+import { clearLock } from './lib/appLock'
 import { HomeView } from './views/HomeView'
 import { SnackbarHost } from './components/ui/Snackbar'
 import { WealthView, prefetchWealth } from './views/WealthView'
@@ -57,7 +56,7 @@ import { TestiView } from './views/TestiView'
 import { AdminView } from './views/AdminView'
 import { useTools } from './contexts/ToolsContext'
 import { isViewAllowed } from './lib/viewAccess'
-import { LazyMotion, domMax, m } from 'motion/react'
+import { LazyMotion, MotionConfig, domMax, m } from 'motion/react'
 
 // Views swap instantly — no entrance animation on the wrapper at all.
 //
@@ -98,7 +97,7 @@ const DEFAULT_SETTINGS: Settings = {
 }
 
 export default function App() {
-  const { user, loading: authLoading, enabled: authEnabled, signOut } = useAuth()
+  const { user, loading: authLoading, enabled: authEnabled } = useAuth()
   const { tools: grantedTools, loading: toolsLoading, viewAs, stopViewAs } = useTools()
   const viewMotion = VIEW_MOTION
 
@@ -108,12 +107,8 @@ export default function App() {
   // sinne juuri palattiin. Talteen automaatiolle vihjeeksi.
   const [lastToolView, setLastToolView] = useState<View | undefined>(undefined)
   const [recoveryToken, setRecoveryToken] = useState<string | null>(() => recoveryTokenFromUrl())
-  const appLock = useAppLock(user?.id)
-  // Salasanalla kirjautumisen jälkeen tarjotaan lukkoa, jos sitä ei vielä ole.
-  const [lockOffer, setLockOffer] = useState(false)
-  useEffect(() => {
-    if (user && takeLockOffer() && !getLock(user.id)) setLockOffer(true)
-  }, [user])
+  // Sovelluslukko on poistettu; siivotaan vanha asetus laitteelta (ks. lib/appLock.ts).
+  useEffect(() => { clearLock() }, [])
   useEffect(() => {
     if (view !== 'home') setLastToolView(view)
   }, [view])
@@ -488,10 +483,16 @@ export default function App() {
   if (sharedListIdFromUrl()) {
     return (
       <LazyMotion features={domMax}>
+    {/* Liikkeen vähennys: Motion ohittaa transform- ja layout-animaatiot kun
+        käyttöjärjestelmä pyytää, opacity jää. Yksi kytkin koko appiin. */}
+    <MotionConfig reducedMotion="user">
         <div className="mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip text-text pb-[calc(40px+env(safe-area-inset-bottom))]">
           <GroceryView />
         </div>
-      </LazyMotion>
+        {/* Ostoslistan poiston Kumoa tarvitsee isännän myös jaetussa tilassa. */}
+        <SnackbarHost aboveNav={false} />
+      </MotionConfig>
+    </LazyMotion>
     )
   }
 
@@ -507,30 +508,14 @@ export default function App() {
     return <LoginView />
   }
 
-  // ── App lock (Face ID / fingerprint / PIN), device-local ─────
-  if (user && appLock.locked && appLock.config) {
-    return (
-      <LockScreen
-        config={appLock.config}
-        onUnlocked={appLock.unlock}
-        // Liian monta väärää PIN:iä: lukko on jo nollattu, ulos ja salasanalla sisään.
-        onLockedOut={() => void signOut()}
-      />
-    )
-  }
 
   // ── Main app ──────────────────────────────────────────────────
   return (
     <LazyMotion features={domMax}>
+    {/* Liikkeen vähennys: Motion ohittaa transform- ja layout-animaatiot kun
+        käyttöjärjestelmä pyytää, opacity jää. Yksi kytkin koko appiin. */}
+    <MotionConfig reducedMotion="user">
     <div className="mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip text-text pb-[calc(96px+env(safe-area-inset-bottom))]">
-      {user && (
-        <LockOfferSheet
-          open={lockOffer}
-          userId={user.id}
-          label={user.email ?? 'Friday'}
-          onClose={() => { setLockOffer(false); appLock.refresh() }}
-        />
-      )}
       {/* Storage error banner */}
       {saveError && (
         <div role="alert" className="banner-enter flex items-center justify-between gap-3 border-b border-danger/25 bg-danger/10 px-4 py-2.5 text-xs text-danger">
@@ -954,6 +939,7 @@ export default function App() {
         </m.div>
       )}
     </div>
+    </MotionConfig>
     </LazyMotion>
   )
 }

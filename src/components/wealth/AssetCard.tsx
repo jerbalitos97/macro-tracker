@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addAssetValue, updateAsset } from '../../lib/wealth/assets'
 import { formatMoney, formatPercent, todayIso } from '../../lib/wealth/format'
 import type { Asset } from '../../lib/wealth/types'
-import { Card, Field, Button } from '../ui'
+import { Card, Field, Button, Expand } from '../ui'
 
 const errorBanner =
   'mt-3 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-[14px] text-danger'
@@ -179,7 +179,7 @@ export default function AssetCard({
         </button>
       </div>
 
-      {mode === 'addValue' && (
+      <Expand open={mode === 'addValue'}>
         <form onSubmit={onSubmitValue} className="mt-3 grid grid-cols-2 gap-x-2">
           <div className="col-span-2">
             <Field
@@ -205,9 +205,9 @@ export default function AssetCard({
             </Button>
           </div>
         </form>
-      )}
+      </Expand>
 
-      {mode === 'edit' && (
+      <Expand open={mode === 'edit'}>
         <form onSubmit={onSubmitEdit} className="mt-3 grid grid-cols-2 gap-x-2">
           <div className="col-span-2">
             <Field
@@ -267,7 +267,7 @@ export default function AssetCard({
             </Button>
           </div>
         </form>
-      )}
+      </Expand>
 
       {error && <p className={errorBanner}>{error}</p>}
     </Card>

@@ -206,6 +206,8 @@ test('talous: suunnitelma, kuukausi, ostos ja viikon sulkeminen säilyvät', asy
   await page.getByLabel('Mitä').fill('Lounas')
   await page.getByRole('button', { name: 'Tallenna', exact: true }).click()
   await expect(page.getByText('12,50 € ilman maksajaa')).toBeVisible()
+  // Sulkeutuva paneeli on hetken DOMissa, ja siinä on samannimiset napit.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('button', { name: /Lounas/ }).click()
   await page.getByRole('button', { name: 'Matka', exact: true }).click()
   await page.getByRole('button', { name: 'Maksettu kortille' }).click()
