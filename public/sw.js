@@ -1,5 +1,5 @@
 // Bump this string on every deploy to expire old caches.
-const CACHE = 'friday-v97'
+const CACHE = 'friday-v98'
 
 const PRECACHE = [
   '/',
@@ -28,6 +28,11 @@ self.addEventListener('fetch', (e) => {
   if (!e.request.url.startsWith(self.location.origin)) return
 
   const url = new URL(e.request.url)
+
+  // Palvelinfunktiot eivät ole tiedostoja. Alla oleva cache-first jättäisi
+  // vastauksen voimaan ikuisesti, ja navigointihaara tallentaisi pankin
+  // paluuosoitteen koodeineen.
+  if (url.pathname.startsWith('/api/')) return
 
   // ── HTML navigation: network-first ──────────────────────────────────────
   // Always try to fetch a fresh index.html so new deploys are picked up

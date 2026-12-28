@@ -3,6 +3,7 @@ import { Settings as SettingsIcon } from 'lucide-react'
 import PortfolioChart from '../components/wealth/PortfolioChart'
 import AssetCard from '../components/wealth/AssetCard'
 import AddAssetForm from '../components/wealth/AddAssetForm'
+import BankPanel from '../components/wealth/BankPanel'
 import ToggleChip from '../components/wealth/ToggleChip'
 import { deleteAsset, listAssets, listAllValues, reorderAssets } from '../lib/wealth/assets'
 import { getSettings } from '../lib/wealth/settings'
@@ -267,6 +268,8 @@ export function WealthView({ onOpenSettings }: Props) {
       </section>
 
       {error && <p className={errorBanner}>{error}</p>}
+
+      <BankPanel assets={shownAssets} onChange={refresh} />
 
       <Card className="flex flex-col gap-2.5 !p-4">
         <div className="flex items-center justify-between gap-2">

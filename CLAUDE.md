@@ -74,6 +74,20 @@ replays them on top of a newer row. A reducer that calls `Date.now()` or
 `newId()` would give a different answer on replay. Undo sets `void`; it never
 deletes, so a restored move keeps its place relative to a balance check.
 
+### Pankkisynkka: the server owns it
+
+OP balances reach `wt_asset_values` through `api/pankki*.ts` (Enable Banking).
+
+- **The client never writes a `bank_*` table** and only reads `bank_accounts`.
+  Those functions use the service role, so ownership is checked in code
+  (`ownerCheck`, and `user_id` in every query).
+- **A failed fetch writes nothing.** The old balance stays; never write a zero
+  or a guess. After a 429 there is no new attempt that Helsinki day.
+- **Log codes, not content**: no balances, account numbers, hashes or tokens.
+- One value per asset per day (`wt_asset_values_asset_day`), so every write is
+  an upsert, and `source` says whether the bank or the user wrote it.
+- `get_wealth_status` field names are a contract other tasks read.
+
 ## The MCP can change the plan, never the record
 
 `api/mcp.ts` is one Vercel function serving both halves, and the split between

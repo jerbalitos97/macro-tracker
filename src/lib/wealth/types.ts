@@ -18,6 +18,8 @@ export type AssetValue = {
   value: number
   recordedAt: string
   createdAt: string
+  /** 'op' = pankkisynkan kirjoittama, 'manual' = käsin syötetty. */
+  source: 'op' | 'manual'
 }
 
 export type Settings = {

@@ -25,6 +25,7 @@ type ValueRow = {
   value: number | string
   recorded_at: string
   created_at: string
+  source?: string
 }
 
 function fromAssetRow(r: AssetRow): Asset {
@@ -47,6 +48,7 @@ function fromValueRow(r: ValueRow): AssetValue {
     value: Number(r.value),
     recordedAt: r.recorded_at,
     createdAt: r.created_at,
+    source: r.source === 'op' ? 'op' : 'manual',
   }
 }
 
@@ -70,13 +72,24 @@ export async function reorderAssets(orderedIds: string[]): Promise<void> {
   if (failed?.error) throw failed.error
 }
 
+/** Supabase palauttaa enintään 1000 riviä kerralla. Päivittäiset pankkisaldot
+ *  ylittävät sen, ja koska vanhimmat tulevat ensin, ilman sivutusta juuri
+ *  uusimmat arvot jäisivät hiljaa pois. */
+const PAGE = 1000
+
 export async function listAllValues(): Promise<AssetValue[]> {
-  const { data, error } = await db()
-    .from('wt_asset_values')
-    .select('*')
-    .order('recorded_at', { ascending: true })
-  if (error) throw error
-  return (data ?? []).map((r) => fromValueRow(r as ValueRow))
+  const out: AssetValue[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db()
+      .from('wt_asset_values')
+      .select('*')
+      .order('recorded_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1)
+    if (error) throw error
+    out.push(...(data ?? []).map((r) => fromValueRow(r as ValueRow)))
+    if ((data ?? []).length < PAGE) return out
+  }
 }
 
 export type CreateAssetInput = {
@@ -144,11 +157,13 @@ export async function addAssetValue(input: {
   value: number
   recordedAt: string
 }): Promise<void> {
-  const { error } = await db().from('wt_asset_values').insert({
+  // Yksi arvo per päivä: saman päivän uusi syöttö korjaa edellisen.
+  const { error } = await db().from('wt_asset_values').upsert({
     asset_id: input.assetId,
     value: input.value,
     recorded_at: input.recordedAt,
-  })
+    source: 'manual',
+  }, { onConflict: 'asset_id,recorded_at' })
   if (error) throw error
 }
 

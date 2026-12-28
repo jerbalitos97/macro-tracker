@@ -55,6 +55,7 @@ import { listAllTasks } from './tasks'
 import { listMobilityLogs } from './mobility'
 import { listMyFeedback } from './feedback'
 import { listAssets, listAllValues } from './wealth/assets'
+import { listBankAccounts } from './wealth/bank'
 import { getSettings as getWealthSettings } from './wealth/settings'
 import { getFinance, syncFinance } from './finance/store'
 import { fundBalance } from './finance/model'
@@ -242,7 +243,13 @@ const README: Record<string, string> = {
     'one row grows one branch — and deliberately NOT training volume, so it ' +
     'is absent from `workouts` and from every day row. Do not add these to ' +
     'training load. null means the fetch failed, not "none".',
-  wealth: 'Assets, their valuations over time, and the wealth goal (cloud-stored).',
+  wealth:
+    'Assets, their valuations over time, and the wealth goal (cloud-stored). A ' +
+    'valuation has source "op" when the daily bank sync wrote it and "manual" when ' +
+    'typed in; there is one per asset per day. bankAccounts lists the bank accounts ' +
+    'the user has connected and which asset each one feeds (assetId null = not ' +
+    'synced); null means the fetch failed. Connection status and bank identifiers ' +
+    'are not exported.',
   finance:
     'Household money in EUR (cloud-stored). plan is the intent: net income, how it ' +
     'is split into lines, fixed bills, funds (envelopes) with their dated events, ' +
@@ -297,7 +304,7 @@ export interface ExportBundle {
   warmupPackages: unknown[]
   restLog: unknown[]
   habits: { definitions: unknown[]; entries: unknown[] } | null
-  wealth: { assets: unknown[]; values: unknown[]; settings: unknown } | null
+  wealth: { assets: unknown[]; values: unknown[]; settings: unknown; bankAccounts: unknown[] | null } | null
   finance: { plan: unknown; ledger: unknown; fundBalances: Record<string, number | null>; pendingSync: number } | null
   tasks: unknown[] | null
   mobilityLogs: unknown[] | null
@@ -534,12 +541,13 @@ async function fetchCloud(userId: string | undefined): Promise<{
     })(),
     (async () => {
       try {
-        const [assets, values, settings] = await Promise.all([
+        const [assets, values, settings, bankAccounts] = await Promise.all([
           listAssets(),
           listAllValues(),
           getWealthSettings(),
+          listBankAccounts().catch(() => null),
         ])
-        return { assets, values, settings }
+        return { assets, values, settings, bankAccounts }
       } catch {
         return null
       }

@@ -82,6 +82,14 @@ The app picks the change up when it next comes to the foreground.
 - See the daily check (gate states) before a session is completed, or anything
   else that lives only on the phone.
 
+## Wealth
+
+`get_wealth_status` (read-only) returns `{ as_of, currency, total, assets: [{ id,
+name, value, recorded_at, source }], connections: [{ provider, status,
+valid_until, last_synced_at }] }`. `source` is `op` or `manual`. An asset with no
+value yet has `value: null` and is not in the total. Keep the names as they are:
+other tasks read them.
+
 ## Setup
 
 Environment variables on Vercel (Production):

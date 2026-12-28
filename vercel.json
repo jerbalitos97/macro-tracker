@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    { "path": "/api/pankki-cron", "schedule": "0 4 * * *" }
+  ],
   "rewrites": [
     { "source": "/((?!api/|assets/|icons/|brandbook|\\.well-known/).*)", "destination": "/" }
   ]

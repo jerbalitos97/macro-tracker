@@ -2177,6 +2177,12 @@ const TOOLS = [
     },
   },
   {
+    name: 'get_wealth_status',
+    description:
+      'Current wealth: the latest value of every asset, their total, and the state of bank connections. source "op" = synced from the bank, "manual" = typed in. value and recorded_at are null for an asset with no value yet, and it is not in the total. Read-only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'list_writes',
     description: 'Recent writes made through this MCP, newest first, with the id needed to undo one.',
     inputSchema: {
@@ -2198,6 +2204,45 @@ const TOOLS = [
     },
   },
 ]
+
+// ── Varallisuus ───────────────────────────────────────────────
+// Kentät ovat sopimus: Claude-taskit ja tuleva Nordnet-synkka lukevat juuri
+// näitä nimiä. Virhe heitetään eikä palauteta tyhjänä, koska kokonaissumma 0
+// näyttäisi oikealta vastaukselta.
+export async function getWealthStatus(now: Date = new Date()) {
+  const must = <T>(r: { data: T; error: unknown }): T => {
+    if (r.error) throw new Error('Varallisuuden luku epäonnistui')
+    return r.data
+  }
+  const [assetsR, settingsR, connR] = await Promise.all([
+    supabase.from('wt_assets').select('id, name').eq('user_id', USER_ID).order('position', { ascending: true, nullsFirst: false }),
+    supabase.from('wt_settings').select('currency').eq('user_id', USER_ID).maybeSingle(),
+    supabase.from('bank_connections').select('provider, status, valid_until, last_synced_at').eq('user_id', USER_ID),
+  ])
+  // Yksi haku per asset: kaikkien arvojen haku törmäisi 1000 rivin rajaan.
+  const assets = await Promise.all((must(assetsR) as { id: string; name: string }[]).map(async (a) => {
+    const v = (must(await supabase.from('wt_asset_values').select('value, recorded_at, source').eq('asset_id', a.id)
+      .order('recorded_at', { ascending: false }).limit(1)) as { value: number | string; recorded_at: string; source: string }[])[0]
+    return {
+      id: a.id, name: a.name,
+      value: v ? Number(v.value) : null,
+      recorded_at: v?.recorded_at ?? null,
+      source: v?.source === 'op' ? 'op' as const : 'manual' as const,
+    }
+  }))
+  return {
+    as_of: todayISO(now),
+    currency: (must(settingsR) as { currency?: string } | null)?.currency ?? 'EUR',
+    total: Math.round(assets.reduce((s, a) => s + (a.value ?? 0), 0) * 100) / 100,
+    assets,
+    connections: (must(connR) as { provider: string; status: string; valid_until: string; last_synced_at: string | null }[]).map((c) => ({
+      provider: c.provider,
+      status: new Date(c.valid_until) <= now ? 'expired' : c.status,
+      valid_until: c.valid_until,
+      last_synced_at: c.last_synced_at,
+    })),
+  }
+}
 
 // Mitkä työkalut kirjoittavat. Yksi lista, josta johdetaan sekä asiakkaalle
 // kerrottava luokitus että testin tarkistus: kaikki mikä ei ole tässä on
@@ -2245,6 +2290,8 @@ export async function dispatch(name: string, args: Record<string, unknown>): Pro
       return getMobilityLog(args as { days?: number })
     case 'get_goal_periods':
       return getGoalPeriods()
+    case 'get_wealth_status':
+      return getWealthStatus()
 
     case 'list_workout_templates':
       return listWorkoutTemplates(args as { includeArchived?: boolean })

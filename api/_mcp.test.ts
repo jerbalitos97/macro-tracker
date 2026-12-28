@@ -307,6 +307,27 @@ describe('kirjoitus', () => {
   })
 })
 
+describe('get_wealth_status', () => {
+  it('kentät ovat sovitut, lähde tulee riviltä eikä puuttuva arvo ole nolla', async () => {
+    db.tables.wt_assets = [{ id: 'x', user_id: 'me', name: 'Tili' }, { id: 'y', user_id: 'me', name: 'Tyhjä' }, { id: 'z', user_id: 'other', name: 'Vieras' }]
+    db.tables.wt_asset_values = [
+      { asset_id: 'x', value: '10.10', recorded_at: '2026-03-10', source: 'op' },
+      { asset_id: 'z', value: 500, recorded_at: '2026-03-10', source: 'manual' },
+    ]
+    db.tables.wt_settings = []
+    db.tables.bank_connections = [{ user_id: 'me', provider: 'enablebanking', status: 'active', valid_until: '2020-01-01T00:00:00Z', last_synced_at: null, session_id: 'salainen' }]
+    const r = await dispatch('get_wealth_status', {})
+    expect(r).toEqual({
+      as_of: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), currency: 'EUR', total: 10.1,
+      assets: [
+        { id: 'x', name: 'Tili', value: 10.1, recorded_at: '2026-03-10', source: 'op' },
+        { id: 'y', name: 'Tyhjä', value: null, recorded_at: null, source: 'manual' },
+      ],
+      connections: [{ provider: 'enablebanking', status: 'expired', valid_until: '2020-01-01T00:00:00Z', last_synced_at: null }],
+    })
+  })
+})
+
 describe('rajat', () => {
   it('kirjanpitoon ei ole yhtään kirjoittavaa työkalua', () => {
     const names = TOOL_LIST.map((t) => t.name)
@@ -316,7 +337,7 @@ describe('rajat', () => {
       // Kirjoittava työkalu ottaa aina vahvistustunnuksen.
       if (WRITE_TOOLS.includes(t.name)) expect(Object.keys(t.inputSchema.properties), t.name).toContain('confirm')
     }
-    expect(names.filter((n) => /meal|weight|habit|mobility|burn/.test(n) && WRITE_TOOLS.includes(n))).toEqual([])
+    expect(names.filter((n) => /meal|weight|habit|mobility|burn|wealth/.test(n) && WRITE_TOOLS.includes(n))).toEqual([])
   })
 
   it('avain: vain täsmälleen oikea Bearer kelpaa', () => {
