@@ -205,7 +205,11 @@ export interface LoggedExercise {
   sets: SetEntry[]
   interval?: IntervalConfig // present when the exercise is clocked, not counted
   tempo?: string
+  /** The template's instruction, copied in at resolution time. */
   note?: string
+  /** What the user wrote about this movement in this session. Separate from
+   *  `note`, which a variant swap rewrites. */
+  remark?: string
   /** Present when the slot offered parallel choices. The active one is `name`;
    *  the others are one tap away. Kept on the logged record so a past session
    *  still shows what the alternative was. */

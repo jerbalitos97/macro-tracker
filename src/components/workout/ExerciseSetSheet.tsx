@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus, X, Trash2, Check, ArrowUp, ArrowDown, Info } from 'lucide-react'
 import { Sheet, Button } from '../ui'
+import { ExerciseRemark } from './ExerciseRemark'
 import type { LoggedExercise, SetEntry } from '../../lib/workouts'
 
 interface Props {
@@ -114,6 +115,9 @@ export function ExerciseSetSheet({ exercise, suggestion, onChange, onRemoveExerc
         <div className="mb-3 rounded-[16px] bg-cyan/[0.10] px-3.5 py-2.5">
           <div className="mb-0.5 text-[12px] text-[#a5f3fc]">Viime kerralla</div>
           <div className="font-mono text-[14px] tabular-nums text-text">{summarize(suggestion)}</div>
+          {suggestion.remark?.trim() && (
+            <p className="m-0 mt-1 whitespace-pre-wrap break-words text-[14px] leading-5 text-text">{suggestion.remark.trim()}</p>
+          )}
         </div>
       )}
 
@@ -164,6 +168,8 @@ export function ExerciseSetSheet({ exercise, suggestion, onChange, onRemoveExerc
       >
         <Plus size={16} /> Lisää sarja
       </button>
+
+      <ExerciseRemark exercise={exercise} onChange={onChange} />
 
       <div className="mt-4 flex items-center gap-2">
         <button

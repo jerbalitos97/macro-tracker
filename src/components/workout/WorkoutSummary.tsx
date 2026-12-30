@@ -199,6 +199,11 @@ export function WorkoutSummary({ workout, onClose, onDelete, onEdit, burn, onLog
                 </div>
               ))}
             </div>
+            {ex.remark?.trim() && (
+              <p className="m-0 mt-2 whitespace-pre-wrap break-words rounded-[12px] bg-[var(--surface-2)] px-3 py-2 text-[14px] leading-5 text-text">
+                {ex.remark.trim()}
+              </p>
+            )}
           </Card>
         ))}
       </div>

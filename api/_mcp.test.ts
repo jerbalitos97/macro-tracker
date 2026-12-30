@@ -307,6 +307,28 @@ describe('kirjoitus', () => {
   })
 })
 
+describe('treenihuomiot', () => {
+  it('huomio näkyy molemmissa lukutyökaluissa, myös väliin jätetystä liikkeestä', async () => {
+    const set = { reps: 5, weight: 100 }
+    db.tables = { workouts: [{
+      id: 'w1', user_id: 'me', completed: true, date: todayISO(), name: 'Jalat',
+      exercises: [
+        { id: 'a', name: 'Kyykky', note: 'pohjan ohje', remark: ' Kevyt, lisää 5 kg ', sets: [{ ...set, done: true }] },
+        { id: 'b', name: 'Askelkyykky', remark: 'Polvi kipeä', sets: [set] },
+        { id: 'c', name: 'Etukyykky', sets: [set] },
+      ],
+    }] }
+    const recent = await dispatch('list_recent_workouts', {}) as { workouts: { exercises: Row[] }[] }
+    expect(recent.workouts[0].exercises.map((e) => e.remark)).toEqual(['Kevyt, lisää 5 kg', 'Polvi kipeä', undefined])
+
+    const hist = await dispatch('get_exercise_history', { name: 'kyykky' }) as { sessions: Row[] }
+    expect(hist.sessions).toMatchObject([
+      { name: 'Kyykky', remark: 'Kevyt, lisää 5 kg', topWeight: 100 },
+      { name: 'Askelkyykky', remark: 'Polvi kipeä', sets: [], topWeight: null, totalReps: null },
+    ])
+  })
+})
+
 describe('rajat', () => {
   it('kirjanpitoon ei ole yhtään kirjoittavaa työkalua', () => {
     const names = TOOL_LIST.map((t) => t.name)

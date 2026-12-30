@@ -157,7 +157,8 @@ const README: Record<string, string> = {
     'gateRegion/gateState why this variant, envFallback whether the room forced a ' +
     'substitute, and unavailable whether it was dropped (env = impossible here, ' +
     'gate = off today). That is what makes variant-versus-result analysable after ' +
-    'the fact.',
+    'the fact. On an exercise, remark is what the user wrote about it in that ' +
+    'session; note is the template instruction, not an observation.',
   workoutTemplates:
     'Reusable session plans. blockId binds a template to one training block: it '
     + 'is offered only while that block is running, which is how a next-block '

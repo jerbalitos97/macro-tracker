@@ -224,3 +224,34 @@ test('talous: suunnitelma, kuukausi, ostos ja viikon sulkeminen säilyvät', asy
   await expect(page.getByRole('button', { name: /Matka/ })).toContainText('307,50')
   await expectAlive(page, 'talous', errors)
 })
+
+test('treeni: liikkeen huomio säilyy, näkyy yhteenvedossa ja ensi kerralla', async ({ page }) => {
+  const errors = watchCrashes(page)
+  const ex = { id: 'e1', name: 'Kyykky', sets: [{ reps: 5, weight: 100 }] }
+  const base = { name: 'Jalat', createdAt: '2026-01-01T10:00:00Z', updatedAt: '2026-01-01T10:00:00Z' }
+  await page.addInitScript(({ past, draft }) => {
+    if (localStorage.getItem('mimir.workouts.history:v1')) return
+    localStorage.setItem('mimir.workouts.history:v1', JSON.stringify([past]))
+    localStorage.setItem('mimir.workouts.draft:v1', JSON.stringify([draft]))
+  }, {
+    past: { ...base, id: 'w1', date: daysAgo(3), completed: true, exercises: [{ ...ex, remark: 'Selkä pyöristyi' }] },
+    draft: { ...base, id: 'w2', date: daysAgo(0), completed: false, exercises: [ex] },
+  })
+  const open = async () => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Treeni', exact: true }).click()
+    await page.getByRole('button', { name: /Jatka/ }).first().click()
+    await page.getByRole('button', { name: /^Kyykky,/ }).click()
+  }
+  await open()
+  await expect(page.getByText('Selkä pyöristyi')).toBeVisible()
+  await page.getByLabel('Huomio').fill('Kevyt, lisää 5 kg')
+  // Sarjan muokkaus huomion jälkeen ei saa pyyhkiä sitä.
+  await page.getByRole('button', { name: 'Merkitse sarja tehdyksi' }).click()
+  await open()
+  await expect(page.getByLabel('Huomio')).toHaveValue('Kevyt, lisää 5 kg')
+  await page.getByRole('button', { name: 'Valmis', exact: true }).click()
+  await page.getByRole('button', { name: 'Päätä treeni' }).click()
+  await expect(page.getByText('Kevyt, lisää 5 kg')).toBeVisible({ timeout: 10_000 })
+  await expectAlive(page, 'huomio', errors)
+})

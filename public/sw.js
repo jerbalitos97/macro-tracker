@@ -1,5 +1,5 @@
 // Bump this string on every deploy to expire old caches.
-const CACHE = 'friday-v98'
+const CACHE = 'friday-v99'
 
 const PRECACHE = [
   '/',

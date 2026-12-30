@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Play, Check, Trash2, X, ArrowUp, ArrowDown, Pause, Info, Plus } from 'lucide-react'
 import { Sheet, Button, IconSwap } from '../ui'
+import { ExerciseRemark } from './ExerciseRemark'
 import type { LoggedExercise, IntervalConfig } from '../../lib/workouts'
 import { beep, primeAudio, speak, stopSpeech } from '../../lib/audio'
 import { haptic } from '../../lib/haptics'
@@ -328,6 +329,8 @@ export function IntervalTimerSheet({ exercise, onChange, onRemoveExercise, onMov
           >
             <Plus size={14} /> Lisää sarja
           </button>
+
+          <ExerciseRemark exercise={exercise} onChange={onChange} />
 
           <div className="mt-4 flex items-center gap-2">
             <button

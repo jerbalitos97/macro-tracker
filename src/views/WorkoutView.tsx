@@ -430,7 +430,7 @@ export function WorkoutView({ settings, burns, bodyWeightKg, onAddBurn }: Props)
             const rebuilt = reresolveExercise(te, locationById(session.locationId), state)
             const next: Workout = {
               ...session,
-              exercises: session.exercises.map((e) => (e.id === exerciseId ? { ...rebuilt, id: e.id } : e)),
+              exercises: session.exercises.map((e) => (e.id === exerciseId ? { ...rebuilt, id: e.id, remark: e.remark } : e)),
               updatedAt: new Date().toISOString(),
             }
             setSession(next)
@@ -991,7 +991,15 @@ export function WorkoutView({ settings, burns, bodyWeightKg, onAddBurn }: Props)
                       (e) => e.resolution?.baseName === re.resolution?.baseName,
                     )
                     const sameVariant = prev && prev.name === re.name
-                    return sameVariant ? { ...re, id: prev.id, sets: prev.sets } : re
+                    // Huomio on käyttäjän teksti: se säilyy vaikka variantti
+                    // vaihtuu. slotId ensin, koska kaksi paikkaa voi olla samannimisiä.
+                    const slotId = re.resolution?.slotId
+                    const remark = (
+                      session.exercises.find((e) => slotId && e.resolution?.slotId === slotId) ?? prev
+                    )?.remark
+                    return sameVariant
+                      ? { ...re, id: prev.id, sets: prev.sets, remark }
+                      : { ...re, remark }
                   })
                 : session.exercises,
               updatedAt: new Date().toISOString(),

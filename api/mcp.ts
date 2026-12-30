@@ -1285,6 +1285,9 @@ async function listTrainingBlocks() {
   }
 }
 
+const remarkOf = (e: Json): string | undefined =>
+  (typeof e.remark === 'string' && e.remark.trim()) || undefined
+
 async function listRecentWorkouts(args: { days?: number }) {
   const days = Math.max(1, Math.min(180, args.days ?? 28))
   const since = addDays(todayISO(), -days + 1)
@@ -1306,6 +1309,8 @@ async function listRecentWorkouts(args: { days?: number }) {
         locationId: w.location_id, warmupDone: w.warmup_done,
         exercises: ((w.exercises as Json[]) ?? []).map((e) => ({
           name: e.name,
+          // Käyttäjän oma huomio. `note` on pohjan ohje eikä kuulu tähän.
+          remark: remarkOf(e),
           // Vain tehdyt sarjat: kuittaamaton sarja on suunnitelma, ei tulos,
           // ja sen laskeminen mukaan näyttäisi volyymia jota ei tehty.
           sets: ((e.sets as Json[]) ?? []).filter((s) => s.done === true).map((s) => ({
@@ -1335,12 +1340,16 @@ async function getExerciseHistory(args: { name: string; limit?: number }) {
       const base = String((e.resolution as Json | undefined)?.baseName ?? '').toLowerCase()
       if (!nm.includes(needle) && !base.includes(needle)) continue
       const done = ((e.sets as Json[]) ?? []).filter((s) => s.done === true)
-      if (done.length === 0) continue
+      const remark = remarkOf(e)
+      // Väliin jätetty liike kelpaa jos siitä on huomio: "polvi kipeä, jätin
+      // pois" on juuri se tieto jota historiasta haetaan.
+      if (done.length === 0 && !remark) continue
       hits.push({
         date: w.date, session: w.name, name: e.name,
         variant: (e.resolution as Json | undefined)?.gateState,
+        remark,
         sets: done.map((s) => ({ reps: s.reps, weight: s.weight, duration: s.duration })),
-        topWeight: Math.max(...done.map((s) => Number(s.weight ?? 0))) || null,
+        topWeight: Math.max(0, ...done.map((s) => Number(s.weight ?? 0))) || null,
         totalReps: done.reduce((n, s) => n + Number(s.reps ?? 0), 0) || null,
       })
       if (hits.length >= limit) return { query: args.name, found: hits.length, sessions: hits }
@@ -2071,7 +2080,7 @@ const TOOLS = [
   {
     name: 'list_recent_workouts',
     description:
-      'Completed sessions from the last N days (default 28) with only the sets that were actually ticked off, plus which gate variant was done. This is what the programme should be judged against.',
+      'Completed sessions from the last N days (default 28) with only the sets that were actually ticked off, plus which gate variant was done and the user\'s own remark on each exercise when they wrote one. This is what the programme should be judged against.',
     inputSchema: {
       type: 'object',
       properties: { days: { type: 'number', description: 'How many days back', default: 28 } },
@@ -2080,7 +2089,7 @@ const TOOLS = [
   {
     name: 'get_exercise_history',
     description:
-      'How one movement has progressed across sessions: matched on the logged name or the template slot name, newest first, with top weight and total reps per session.',
+      'How one movement has progressed across sessions: matched on the logged name or the template slot name, newest first, with top weight, total reps and the user\'s own remark per session. A session with a remark but empty sets means the movement was skipped.',
     inputSchema: {
       type: 'object',
       properties: {
