@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { fetchAllRows } from './fetchAll'
 import type { Habit, HabitEntry } from '../types'
 
 // ── Row mappers ────────────────────────────────────────────────
@@ -115,15 +116,13 @@ export async function archiveHabit(userId: string, id: number): Promise<void> {
 
 export async function listEntries(userId: string): Promise<HabitEntry[]> {
   if (!supabase) return []
-  const { data, error } = await supabase
-    .from('habit_entries')
-    .select('*')
-    .eq('user_id', userId)
-  if (error) {
-    console.warn('[habits] entries list:', error.message)
+  try {
+    const rows = await fetchAllRows('habit_entries', userId)
+    return rows.map((r) => fromEntryRow(r as HabitEntryRow))
+  } catch (err) {
+    console.warn('[habits] entries list:', err)
     return []
   }
-  return (data ?? []).map((r) => fromEntryRow(r as HabitEntryRow))
 }
 
 export async function syncEntry(userId: string, e: HabitEntry): Promise<void> {

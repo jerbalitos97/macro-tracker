@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { fetchAllRows } from './fetchAll'
 import type {
   AppData,
   Meal,
@@ -191,30 +192,35 @@ export async function pushAllData(userId: string, data: AppData): Promise<'ok' |
 
 // ── Pull all (on login) ────────────────────────────────────────
 
-export async function pullAllData(userId: string): Promise<AppData | null> {
+/** `null` = pilvessä ei ole vielä mitään. `'error'` = haku epäonnistui, eikä
+ *  pilven sisällöstä tiedetä mitään. Näitä ei saa sekoittaa: tyhjään pilveen
+ *  työnnetään paikallinen data, joten verkkovirhe kirjoittaisi sen päälle. */
+export async function pullAllData(userId: string): Promise<AppData | null | 'error'> {
   if (!supabase) return null
   try {
-    const [settingsRes, mealsRes, weightsRes, burnsRes, eventsRes, extrasRes, adjustmentsRes] = await Promise.all([
+    const [settingsRes, mealsRows, weightsRows, burnsRows, eventsRows, extrasRows, adjustmentsRows] = await Promise.all([
       supabase.from('settings').select('data').eq('user_id', userId).maybeSingle(),
-      supabase.from('meals').select('*').eq('user_id', userId),
-      supabase.from('weight_entries').select('*').eq('user_id', userId),
-      supabase.from('training_burns').select('*').eq('user_id', userId),
-      supabase.from('special_events').select('*').eq('user_id', userId),
-      supabase.from('extra_workouts').select('*').eq('user_id', userId),
-      supabase.from('daily_adjustments').select('*').eq('user_id', userId),
+      fetchAllRows('meals', userId),
+      fetchAllRows('weight_entries', userId),
+      fetchAllRows('training_burns', userId),
+      fetchAllRows('special_events', userId),
+      fetchAllRows('extra_workouts', userId),
+      fetchAllRows('daily_adjustments', userId),
     ])
+
+    if (settingsRes.error) throw new Error(`settings: ${settingsRes.error.message}`)
 
     // If settings row doesn't exist yet, signal "empty cloud"
     if (!settingsRes.data) return null
 
-    const weights: WeightEntry[] = (weightsRes.data ?? []).map((r) => ({
+    const weights: WeightEntry[] = weightsRows.map((r) => ({
       id: r.id,
       date: r.date,
       kg: Number(r.kg),
       excludeFromTrend: r.exclude_from_trend,
     }))
 
-    const events: SpecialEvent[] = (eventsRes.data ?? []).map((r) => ({
+    const events: SpecialEvent[] = eventsRows.map((r) => ({
       id: r.id,
       date: r.date,
       name: r.name,
@@ -225,7 +231,7 @@ export async function pullAllData(userId: string): Promise<AppData | null> {
 
     return {
       settings: settingsRes.data.data as Settings,
-      meals: (mealsRes.data ?? []).map((r) => ({
+      meals: mealsRows.map((r) => ({
         id: r.id,
         date: r.date,
         kcal: Number(r.kcal),
@@ -234,13 +240,13 @@ export async function pullAllData(userId: string): Promise<AppData | null> {
         ...(Array.isArray(r.items) ? { items: (r.items as unknown[]).map(String) } : {}),
       })),
       weights,
-      burns: (burnsRes.data ?? []).map((r) => ({ id: r.id, date: r.date, kcal: Number(r.kcal), note: r.note })),
+      burns: burnsRows.map((r) => ({ id: r.id, date: r.date, kcal: Number(r.kcal), note: r.note })),
       events,
-      extras: (extrasRes.data ?? []).map((r) => ({ id: r.id, date: r.date, kcal: Number(r.kcal), note: r.note })),
-      adjustments: (adjustmentsRes.data ?? []).map((r) => ({ id: r.id, date: r.date, kcal: Number(r.kcal), note: r.note })),
+      extras: extrasRows.map((r) => ({ id: r.id, date: r.date, kcal: Number(r.kcal), note: r.note })),
+      adjustments: adjustmentsRows.map((r) => ({ id: r.id, date: r.date, kcal: Number(r.kcal), note: r.note })),
     }
   } catch (err) {
     console.error('[sync] pullAllData failed:', err)
-    return null
+    return 'error'
   }
 }

@@ -109,43 +109,59 @@ export interface AllData {
 }
 
 // ── Data fetching ───────────────────────────────────────────────
+// Peili: src/lib/fetchAll.ts. PostgREST katkaisee vastauksen 1000 riviin ilman
+// virhettä, joten kasvavat taulut haetaan sivuittain. Virheestä heitetään:
+// osittaisesta datasta laskettu budjetti näyttäisi oikealta.
+const PAGE_SIZE = 500
+async function fetchAllRows(table: string): Promise<Record<string, unknown>[]> {
+  const rows: Record<string, unknown>[] = []
+  for (;;) {
+    let q = supabase.from(table).select('*').eq('user_id', USER_ID)
+    if (rows.length) q = q.gt('id', rows[rows.length - 1].id)
+    const { data, error } = await q.order('id', { ascending: true }).limit(PAGE_SIZE)
+    if (error) throw new Error(`${table}: ${error.message}`)
+    rows.push(...((data ?? []) as Record<string, unknown>[]))
+    if ((data ?? []).length < PAGE_SIZE) return rows
+  }
+}
+
 async function loadAll(): Promise<AllData> {
   const [s, m, w, b, ev, ex, ad] = await Promise.all([
     supabase.from('settings').select('data').eq('user_id', USER_ID).maybeSingle(),
-    supabase.from('meals').select('*').eq('user_id', USER_ID),
-    supabase.from('weight_entries').select('*').eq('user_id', USER_ID),
-    supabase.from('training_burns').select('*').eq('user_id', USER_ID),
-    supabase.from('special_events').select('*').eq('user_id', USER_ID),
-    supabase.from('extra_workouts').select('*').eq('user_id', USER_ID),
-    supabase.from('daily_adjustments').select('*').eq('user_id', USER_ID),
+    fetchAllRows('meals'),
+    fetchAllRows('weight_entries'),
+    fetchAllRows('training_burns'),
+    fetchAllRows('special_events'),
+    fetchAllRows('extra_workouts'),
+    fetchAllRows('daily_adjustments'),
   ])
   type R = Record<string, unknown>
   const num = (v: unknown) => Number(v)
   return {
     settings: (s.data?.data as Settings | undefined) ?? null,
-    meals: (m.data ?? []).map((r: R) => ({
+    meals: m.map((r: R) => ({
       id: r.id as number, date: r.date as string,
       kcal: num(r.kcal), protein: num(r.protein),
     })),
-    weights: (w.data ?? []).map((r: R) => ({
+    weights: w.map((r: R) => ({
       id: r.id as number, date: r.date as string,
       kg: num(r.kg), excludeFromTrend: r.exclude_from_trend as boolean,
     })),
-    burns: (b.data ?? []).map((r: R) => ({
+    burns: b.map((r: R) => ({
       id: r.id as number, date: r.date as string,
       kcal: num(r.kcal), note: r.note as string,
     })),
-    events: (ev.data ?? []).map((r: R) => ({
+    events: ev.map((r: R) => ({
       id: r.id as number, date: r.date as string, name: r.name as string,
       excessKcal: num(r.excess_kcal),
       bufferDays: r.buffer_days as number,
       bufferDirection: r.buffer_direction as 'before' | 'after' | 'both',
     })),
-    extras: (ex.data ?? []).map((r: R) => ({
+    extras: ex.map((r: R) => ({
       id: r.id as number, date: r.date as string,
       kcal: num(r.kcal), note: r.note as string,
     })),
-    adjustments: (ad.data ?? []).map((r: R) => ({
+    adjustments: ad.map((r: R) => ({
       id: r.id as number, date: r.date as string,
       kcal: num(r.kcal), note: r.note as string,
     })),
@@ -589,13 +605,12 @@ async function listOverBudgetDays(args: { days?: number }) {
 
 async function getHabitsToday() {
   const today = todayISO()
-  const [habitsRes, entriesRes] = await Promise.all([
+  const [habitsRes, entries] = await Promise.all([
     supabase.from('habits').select('*').eq('user_id', USER_ID).eq('is_archived', false),
-    supabase.from('habit_entries').select('*').eq('user_id', USER_ID),
+    fetchAllRows('habit_entries'),
   ])
   type Row = Record<string, unknown>
   const habits = (habitsRes.data ?? []) as Row[]
-  const entries = (entriesRes.data ?? []) as Row[]
 
   // Mon=1 .. Sun=0 — week start = Monday
   const dow = getWeekdayNum(today)
