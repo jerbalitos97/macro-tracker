@@ -255,3 +255,42 @@ test('treeni: liikkeen huomio säilyy, näkyy yhteenvedossa ja ensi kerralla', a
   await expect(page.getByText('Kevyt, lisää 5 kg')).toBeVisible({ timeout: 10_000 })
   await expectAlive(page, 'huomio', errors)
 })
+
+test('treeni: pitkä liikelista vierii sormella eikä sivu zoomaa', async ({ page }) => {
+  const stamp = { createdAt: '2026-01-01T10:00:00Z', updatedAt: '2026-01-01T10:00:00Z' }
+  await page.addInitScript(({ past, draft }) => {
+    localStorage.setItem('mimir.workouts.history:v1', JSON.stringify([past]))
+    localStorage.setItem('mimir.workouts.draft:v1', JSON.stringify([draft]))
+  }, {
+    past: {
+      ...stamp, id: 'w1', name: 'Treeni', date: daysAgo(3), completed: true,
+      exercises: Array.from({ length: 30 }, (_, i) => ({ id: `e${i}`, name: `Liike ${i} + pitkä yhdistelmä leuanvetoa ja dippejä`, sets: [{ reps: 1 }] })),
+    },
+    draft: { ...stamp, id: 'w2', name: 'Treeni', date: daysAgo(0), completed: false, exercises: [] },
+  })
+  await page.goto('/')
+  // Chromium ei zoomaa fokuksesta, joten tässä voi tarkistaa vain eston.
+  await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /user-scalable=no/)
+  await page.getByRole('button', { name: 'Treeni', exact: true }).click()
+  await page.getByRole('button', { name: /Jatka/ }).first().click()
+  await page.getByRole('button', { name: 'Lisää liike' }).click()
+  await expect(page.getByPlaceholder('Hae tai kirjoita uusi')).not.toBeFocused()
+
+  const first = page.getByRole('button', { name: /^Liike 0 / })
+  // Odotetaan että paneeli on noussut paikalleen.
+  await expect.poll(async () => {
+    const a = (await first.boundingBox())?.y
+    await page.waitForTimeout(100)
+    return a !== undefined && a === (await first.boundingBox())?.y
+  }).toBe(true)
+  const box = (await first.boundingBox())!
+  const cdp = await page.context().newCDPSession(page)
+  const y0 = box.y + 200
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 150, y: y0 }] })
+  for (let i = 1; i <= 10; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 150, y: y0 - i * 18 }] })
+    await page.waitForTimeout(16)
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(async () => (await first.boundingBox())!.y).toBeLessThan(box.y - 80)
+})

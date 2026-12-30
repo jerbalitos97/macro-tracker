@@ -411,7 +411,6 @@ export function WorkoutLogger({ workout, template, onChange, onFinish, onExit, o
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') submit() }}
             placeholder="Hae tai kirjoita uusi"
-            autoFocus
             className="mb-3 w-full min-h-12 rounded-[12px] border border-white/[0.18] bg-[var(--surface-2)] px-[14px] py-[11px] text-[16px] text-text"
           />
 

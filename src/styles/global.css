@@ -115,6 +115,10 @@
    box (i.e. at the very bottom). That was the "glow only at the bottom" bug. */
 html { background-color: #05060c; }
 
+/* Kaksoisnapautus ei zoomaa mistään kohdasta, ei vain napeista. Vieritys ja
+   nipistys toimivat yhä. */
+html { touch-action: manipulation; }
+
 html, body {
   height: 100%;
   color: #ffffff;
@@ -202,10 +206,10 @@ html.scroll-locked, body.scroll-locked {
        every entry leaves you pinching your way back. Sixteen is the exact
        threshold, so the fix is to stop being under it.
 
-       The alternative, `maximum-scale=1` on the viewport, would also stop the
-       zoom, by taking pinch-zoom away from everyone permanently. Deliberately
-       not done: that is a real accessibility loss (WCAG 1.4.4) traded for a
-       cosmetic gain, and this costs nothing.
+       Not sufficient alone: with Safari's page zoom below 100% a 16px field
+       is still under the threshold. index.html therefore also locks the
+       viewport scale, on iPhone only — iOS Safari keeps pinch-zoom regardless,
+       while elsewhere the lock would take it away (WCAG 1.4.4).
 
        Base layer, so a Tailwind text-* utility still wins where a control is
        meant to be bigger — the session-name field is 22px and stays 22px. */

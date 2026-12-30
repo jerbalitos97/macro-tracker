@@ -3,6 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      // iPhone zoomaa koko sivun kun kenttä saa fokuksen, eikä palaa takaisin.
+      // 16 px:n fontti estää sen vain 100 %:n sivuzoomilla: 85 %:lla kenttä on
+      // iOS:lle 13,6 px. Vain iPhonella, koska iOS Safari sallii nipistyksen
+      // tästä huolimatta, mutta Android veisi sen käyttäjältä.
+      if (/iPhone|iPod/.test(navigator.userAgent)) {
+        document.querySelector('meta[name=viewport]').content += ', maximum-scale=1, user-scalable=no'
+      }
+    </script>
     <meta name="theme-color" content="#05060c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
