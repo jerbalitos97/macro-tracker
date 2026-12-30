@@ -209,7 +209,10 @@ export default function App() {
       setSyncStatus('syncing')
       const cloudData = await pullAllData(user.id)
 
-      if (cloudData) {
+      if (cloudData === 'error') {
+        // Haku epäonnistui: pidetään paikallinen data, ei kosketa pilveen.
+        setSyncStatus('error')
+      } else if (cloudData) {
         // Cloud has data → use it as source of truth
         setSettingsState(cloudData.settings)
         setEvents(cloudData.events)
